@@ -173,6 +173,8 @@
   #wegBtn { padding: 3px 12px; } #nav #wegBtn.on { background: #ff4d8d; border-color: #fff; color: #000; }
   #wegInfo { display: none; margin: 2px 0 8px; font-size: 12.5px; }
   #wegInfo.an { display: block; }
+  .leaflet-map-pane > .leaflet-pane:not(.leaflet-tile-pane) { transition: opacity .5s ease; }
+  body.nurErde .leaflet-map-pane > .leaflet-pane:not(.leaflet-tile-pane) { opacity: 0; pointer-events: none; }
   #wegListe { margin: 6px 0 0; padding: 0; list-style: none; }
   #wegListe li { display: flex; justify-content: space-between; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid #333; }
   #wegListe .k { color: #aeb4c0; font-variant-numeric: tabular-nums; }
@@ -228,8 +230,7 @@
     <div class="ebene"><button id="formChel" class="formbtn">חֵילוֹתֶיהָ</button><button id="formRuach" class="formbtn">רוּחַ</button></div>
     <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
     <div class="ebene"><button id="wegBtn">Sammelpunkt · Erde</button></div>
-    <div id="wegInfo"><div class="de">Fest gesetzter Punkt in echten Koordinaten (WGS 84) auf der Erdschicht, unabhängig von der Kalligraphie.</div>
-      <ul id="wegListe"></ul></div>
+    <div id="wegInfo"><ul id="wegListe"></ul></div>
     <div id="altNav" hidden>
     <div id="ziele"></div>
     <div class="trenn"></div>
@@ -1428,19 +1429,32 @@ function geoZuBild(lat, lon) {
       .bindTooltip(w.n, { permanent: true, direction: 'top', offset: [0, -9], className: 'wegTip', pane: 'wegPane' }).addTo(gruppe);
   });
   document.getElementById('wegListe').innerHTML = WP.map((w, i) => {
-    const [x, y] = geoZuBild(w.lat, w.lon), bild = x >= 0 && y >= 0 && x <= KAL.w && y <= KAL.h ? ` · Bild X ${Math.round(x)} / Y ${Math.round(y)}` : '';
-    return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, 3)}° N · ${f(w.lon, 3)}° O${bild}</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
+    return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, 3)}° N · ${f(w.lon, 3)}° O</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
   }).join('');
   // anfliegen, ohne dass das Menü den Punkt verdeckt: breit → rechts daneben, schmal → darunter
+  // Während Hinfliegen und Heranzoomen nur das Luftbild; bei Ankunft Kalligraphie mit ANKUNFT_KAL % Deckkraft (übrige Ebenen wie vorher)
+  const ANKUNFT_KAL = 60;
+  let uhr = null;
+  function ankunft() {
+    clearTimeout(uhr); map.off('moveend', ankunft);
+    if (!document.body.classList.contains('nurErde')) return;
+    const on = document.getElementById('kalOn'), op = document.getElementById('kalOp');
+    on.checked = true; op.value = ANKUNFT_KAL; kalStyle();
+    document.body.classList.remove('nurErde');
+  }
   function zeig(pkte, zoom) {
     const r = document.getElementById('nav').getBoundingClientRect(), schmal = innerWidth < 700;
     const tl = schmal ? [30, Math.min(r.bottom + 30, innerHeight - 140)] : [r.right + 60, 90];
-    map.flyToBounds(L.latLngBounds(pkte), { paddingTopLeft: tl, paddingBottomRight: [60, 60], maxZoom: zoom, duration: 1.1 });
+    document.body.classList.add('nurErde');
+    map.off('moveend', ankunft); clearTimeout(uhr);
+    map.flyToBounds(L.latLngBounds(pkte), { paddingTopLeft: tl, paddingBottomRight: [60, 60], maxZoom: zoom, duration: 1.6 });
+    map.once('moveend', ankunft);
+    uhr = setTimeout(ankunft, 3500);   // falls die Karte schon dort war und kein Flug stattfindet
   }
   let an = false;
   knopf.onclick = () => {
     an = !an; knopf.classList.toggle('on', an); info.classList.toggle('an', an); knopf.blur();
-    if (an) { gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else gruppe.remove();
+    if (an) { gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else { gruppe.remove(); ankunft(); }
   };
   document.getElementById('wegListe').addEventListener('click', e => {
     const fl = e.target.closest('[data-flug]'); if (fl) { const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
