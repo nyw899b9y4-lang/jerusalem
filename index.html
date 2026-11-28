@@ -161,7 +161,7 @@
   .formbtn { font-family: 'SBL Hebrew','Ezra SIL','Times New Roman',serif; font-size: 19px; padding: 2px 12px; direction: rtl; }
   #formChel.on { background: #4aa3ff; border-color: #bfe0ff; color: #000; }
   #formRuach.on { background: #d9eeff; border-color: #fff; color: #000; }
-  #formChal.on { background: #f3c98b; border-color: #fff; color: #000; }
+  #nav #formChelwa.on { background: #f3c98b; border-color: #fff; color: #000; }
   #mem text.memton { transition: fill .18s, stroke-width .18s, filter .18s; }
   #startFlaeche { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center;
     background: transparent; cursor: pointer; transition: opacity .5s ease; -webkit-tap-highlight-color: transparent; }
@@ -227,7 +227,7 @@
       <input type="range" id="kalOp" min="0" max="100" value="100" autocomplete="off"></div>
     <div class="ebene"><input type="checkbox" id="alleOn" checked autocomplete="off"><label for="alleOn">Buchstaben und Polar 782</label></div>
     <div class="ebene"><input type="checkbox" id="schwOn" autocomplete="off"><label for="schwOn">Schwärze</label></div>
-    <div class="ebene"><button id="formChel" class="formbtn">חֵילוֹתֶיהָ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChal" class="formbtn" title="Ton: Mem-Strophe (Alexander Adler)">חַלּוֹתֶיהָ</button></div>
+    <div class="ebene"><button id="formChelwa" class="formbtn" title="Funktion folgt">חֵלְוָתֵיהּ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChel" class="formbtn" title="Darstellung חֵילוֹתֶיהָ mit Ton (Mem-Strophe)">חֵילוֹתֶיהָ</button></div>
     <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
     <div class="ebene"><button id="wegBtn">Sammelpunkt · Erde</button></div>
     <div id="wegInfo"><ul id="wegListe"></ul></div>
@@ -1159,8 +1159,15 @@ kalTransform(map.latLngToLayerPoint(kalLL), map.getZoom());
     if (typeof abwPop !== 'undefined') abwPop.style.display = 'none';
     zeichneBuchstaben(); zeichneResch(); zeichneChet(); zeichneMem();
   }
-  bc.onclick = () => { setze(FORM === 'chel' ? 'text' : 'chel'); bc.blur(); };
-  br.onclick = () => { setze(FORM === 'ruach' ? 'text' : 'ruach'); br.blur(); };
+  // Ton gehört zu חֵילוֹתֶיהָ: drücken = Mem-Strophe erklingt (läuft sie schon, spielt sie weiter), lösen = Ton aus.
+  // Nur bei Bedienung von Hand (isTrusted); die Klicks des Intro-Rundgangs lassen den Ton unberührt.
+  function ton(war) {
+    const ist = FORM === 'chel';
+    if (ist && !war) { MEM_TON.muted = false; if (MEM_TON.paused && !memFolge) spieleMemFolge(97); }
+    if (!ist && war) { memFolge = 0; MEM_TON.pause(); }
+  }
+  bc.onclick = e => { const war = FORM === 'chel'; setze(war ? 'text' : 'chel'); if (e.isTrusted) ton(war); bc.blur(); };
+  br.onclick = e => { const war = FORM === 'chel'; setze(FORM === 'ruach' ? 'text' : 'ruach'); if (e.isTrusted) ton(war); br.blur(); };
 })();
 
 // ---- Nach dem Antippen der Startfläche: Kalligraphie von 70 % auf 100 % einblenden, dann ausblenden (etwa 3,3 s) ----
@@ -1234,7 +1241,7 @@ function rundgang() {
   let aus = false; const uhr = [];
   const stopp = () => { aus = true; uhr.forEach(clearTimeout); introSperre(false); };
   // Ein Griff ins Menü hält den Rundgang an – außer beim Ton an/aus
-  nav.addEventListener('pointerdown', e => { if (aus || (e.target.closest && e.target.closest('#formChal'))) return; stopp(); });
+  nav.addEventListener('pointerdown', e => { if (aus) return; stopp(); });
   const setzeSchw = v => { if (schw.checked !== v) { schw.checked = v; schw.dispatchEvent(new Event('change')); } };
   const form = f => { if (FORM !== f) { if (f === 'text') (FORM === 'chel' ? bc : br).click(); else (f === 'chel' ? bc : br).click(); } };
   const nach = (ms, fn) => uhr.push(setTimeout(() => { if (!aus) fn(); }, ms));
@@ -1281,19 +1288,10 @@ function spieleMemFolge(v) { memFolge = v; spieleMemVers(v); }
 MEM_TON.addEventListener('ended', () => { if (memFolge && memFolge < 104) spieleMemFolge(memFolge + 1); else memFolge = 0; });
 memL.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('memton')) memFolge = 0; }, true);
 
-// ---- Schaltfläche חַלּוֹתֶיהָ (ersetzt die Hakenbox „Ton“): gedrückt = die Mem-Strophe erklingt (V. 97–104),
-// erneut drücken hält sie an. Sie zeigt „gedrückt“, solange Ton läuft – also auch im Intro und nach Klick auf einen Mem-Buchstaben ----
+// ---- Schaltfläche חֵלְוָתֵיהּ (links neben רוּחַ): vorerst Platzhalter, schaltet nur ihre Anzeige ----
 (function () {
-  const knopf = document.getElementById('formChal'); if (!knopf) return;
-  const laeuft = () => !MEM_TON.muted && (!MEM_TON.paused || memFolge > 0);
-  const zeige = () => knopf.classList.toggle('on', laeuft());
-  ['play', 'playing', 'pause', 'ended', 'volumechange'].forEach(ev => MEM_TON.addEventListener(ev, () => setTimeout(zeige, 0)));
-  knopf.onclick = () => {
-    if (laeuft()) { memFolge = 0; MEM_TON.pause(); }
-    else { MEM_TON.muted = false; spieleMemFolge(97); }
-    zeige(); knopf.blur();
-  };
-  zeige();
+  const k = document.getElementById('formChelwa'); if (!k) return;
+  k.onclick = () => { k.classList.toggle('on'); k.blur(); };
 })();
 
 // ---- Frequenz-Lupe im leeren Feld des Strahls nordöstlich des Quadrats (wie in „Tehillim 119, 33 Verse“).
