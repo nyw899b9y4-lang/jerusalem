@@ -57,7 +57,7 @@
   #v41.on { display: block; }
   #v41 .waw { animation: puls 1.8s ease-in-out infinite; }
   @keyframes puls { 0%,100% { opacity: .95; } 50% { opacity: .35; } }
-  #v41.schwarz > line, #v41.schwarz > g:not(#bst) > rect { display: none; }
+  #map.schwarz #v41 > line, #map.schwarz #v41 > g:not(#bst) > rect { display: none; }
   .vnr { display: none; }
   #v41 g:hover > .vnr, #resch g:hover > .vnr, #mem g.mi:hover > .vnr, .vnr.zeig { display: inline; }
   #v41 g > .waw, #resch g > .rk, #mem .mring { pointer-events: all; }
@@ -655,21 +655,28 @@ document.getElementById('korrReset').onclick = e => {
 setzeModus('buchstaben');
 // Falls eine Webschrift erst später geladen wird: neu vermessen
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { for (const k in messCache) delete messCache[k]; zeichneBuchstaben(); });
-// Schwärze: deckt die Kalligraphie ab, nur das digitale Schriftbild bleibt stehen
+// ---- Schwärze: eigene, alleinstehende Ebene (seit 28.11.2026) ----
+// Liegt direkt über den Kalligraphie-Kacheln und unter allen Buchstabenebenen; an keine andere Ebene gekoppelt.
+// Umfang: das Blatt (4538 × 6000 Bildpixel). Einziger Zustand ist die Klasse „schwarz“ an #map;
+// was darüber verschwindet oder erscheint (Tor-Marker, Tornamen, Waw-Linien, Lupe), richtet sich nur danach.
+const schwEbene = document.createElementNS(NS, 'svg');
+schwEbene.id = 'schwaerze';
+schwEbene.setAttribute('width', KAL.w); schwEbene.setAttribute('height', KAL.h);
+schwEbene.setAttribute('viewBox', `0 0 ${KAL.w} ${KAL.h}`);
+schwEbene.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;display:none';
 const schwarz = document.createElementNS(NS, 'rect');
 schwarz.setAttribute('x', 0); schwarz.setAttribute('y', 0);
 schwarz.setAttribute('width', KAL.w); schwarz.setAttribute('height', KAL.h);
-schwarz.setAttribute('fill', '#000'); schwarz.style.display = 'none';
-v41.insertBefore(schwarz, v41.firstChild);
+schwarz.setAttribute('fill', '#000');
+schwEbene.appendChild(schwarz);
+wrap.insertBefore(schwEbene, v41);   // über den Kacheln, unter Waw, Polar und allen weiteren Ebenen
 const schwBtn = document.getElementById('schwBtn'), schwOp = document.getElementById('schwOp');
 schwOp.oninput = () => schwarz.setAttribute('fill-opacity', schwOp.value / 100);
 schwBtn.onclick = () => {
-  const on = schwarz.style.display === 'none';
-  schwarz.style.display = on ? '' : 'none';
+  const on = schwEbene.style.display === 'none';
+  schwEbene.style.display = on ? '' : 'none';
   schwBtn.classList.toggle('on', on);
-  v41.classList.toggle('schwarz', on);
   document.getElementById('map').classList.toggle('schwarz', on);
-  if (on && !document.getElementById('wawBst').checked) { document.getElementById('wawBst').checked = true; bstGrp.style.display = ''; }
   schwBtn.blur();
 };
 document.getElementById('wawBst').onchange = e => { bstGrp.style.display = e.target.checked ? '' : 'none'; e.target.blur(); };
@@ -697,7 +704,6 @@ v41Btn.onclick = () => {
   const on = v41.classList.toggle('on');
   v41Btn.classList.toggle('on', on); v41Info.classList.toggle('on', on);
   v41Btn.textContent = on ? 'Ausblenden' : 'Einblenden';
-  document.getElementById('map').classList.toggle('schwarz', on && v41.classList.contains('schwarz'));
   Object.values(wawEl).forEach(g => g.style.opacity = 1);
   liste.querySelectorAll('.vers').forEach(e => e.classList.remove('aktiv'));
   if (on && !kalOn.checked) { kalOn.checked = true; kalStyle(); }
@@ -1138,8 +1144,8 @@ kalTransform(map.latLngToLayerPoint(kalLL), map.getZoom());
   const alleOn = document.getElementById('alleOn'), schwOn = document.getElementById('schwOn'), schwB = document.getElementById('schwBtn');
   const setzeAlle = on => lagen.forEach(b => { if (b.classList.contains('on') !== on) b.click(); });
   const setzeSchw = on => { if (schwB.classList.contains('on') !== on) schwB.click(); };
-  alleOn.onchange = () => { setzeAlle(alleOn.checked); if (alleOn.checked) setzeSchw(schwOn.checked); alleOn.blur(); };
-  schwOn.onchange = () => { if (schwOn.checked && !alleOn.checked) { alleOn.checked = true; setzeAlle(true); } setzeSchw(schwOn.checked); schwOn.blur(); };
+  alleOn.onchange = () => { setzeAlle(alleOn.checked); alleOn.blur(); };
+  schwOn.onchange = () => { setzeSchw(schwOn.checked); schwOn.blur(); };   // Schwärze alleinstehend: schaltet keine andere Ebene mit
   setzeAlle(true);
 })();
 
