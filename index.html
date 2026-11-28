@@ -161,7 +161,7 @@
   .formbtn { font-family: 'SBL Hebrew','Ezra SIL','Times New Roman',serif; font-size: 19px; padding: 2px 12px; direction: rtl; }
   #formChel.on { background: #4aa3ff; border-color: #bfe0ff; color: #000; }
   #formRuach.on { background: #d9eeff; border-color: #fff; color: #000; }
-  #nav #formChelwa.on { background: #f3c98b; border-color: #fff; color: #000; }
+  #nav #formChelwa.on { background: #ff4d8d; border-color: #fff; color: #000; }
   #mem text.memton { transition: fill .18s, stroke-width .18s, filter .18s; }
   #startFlaeche { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center;
     background: transparent; cursor: pointer; transition: opacity .5s ease; -webkit-tap-highlight-color: transparent; }
@@ -171,7 +171,6 @@
   @keyframes startPuls { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
   #startFlaeche.weg { opacity: 0; }
   body.vorStart .gate, body.vorStart #nav { display: none; }
-  #wegBtn { padding: 3px 12px; } #nav #wegBtn.on { background: #ff4d8d; border-color: #fff; color: #000; }
   #wegInfo { display: none; margin: 2px 0 8px; font-size: 12.5px; }
   #wegInfo.an { display: block; }
   .leaflet-map-pane > .leaflet-pane:not(.leaflet-tile-pane) { transition: opacity .5s ease; }
@@ -227,10 +226,9 @@
       <input type="range" id="kalOp" min="0" max="100" value="100" autocomplete="off"></div>
     <div class="ebene"><input type="checkbox" id="alleOn" checked autocomplete="off"><label for="alleOn">Buchstaben und Polar 782</label></div>
     <div class="ebene"><input type="checkbox" id="schwOn" autocomplete="off"><label for="schwOn">Schwärze</label></div>
-    <div class="ebene"><button id="formChelwa" class="formbtn" title="Funktion folgt">חֵלְוָתֵיהּ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChel" class="formbtn" title="Darstellung חֵילוֹתֶיהָ mit Ton (Mem-Strophe)">חֵילוֹתֶיהָ</button></div>
-    <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
-    <div class="ebene"><button id="wegBtn">Sammelpunkt · Erde</button></div>
+    <div class="ebene"><button id="formChelwa" class="formbtn" title="Sammelpunkt · Erde (31,777 N / 35,222 O)">חֵלְוָתֵיהּ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChel" class="formbtn" title="Darstellung חֵילוֹתֶיהָ mit Ton (Mem-Strophe)">חֵילוֹתֶיהָ</button></div>
     <div id="wegInfo"><ul id="wegListe"></ul></div>
+    <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
     <div id="altNav" hidden>
     <div id="ziele"></div>
     <div class="trenn"></div>
@@ -1287,13 +1285,6 @@ let memFolge = 0;
 function spieleMemFolge(v) { memFolge = v; spieleMemVers(v); }
 MEM_TON.addEventListener('ended', () => { if (memFolge && memFolge < 104) spieleMemFolge(memFolge + 1); else memFolge = 0; });
 memL.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('memton')) memFolge = 0; }, true);
-
-// ---- Schaltfläche חֵלְוָתֵיהּ (links neben רוּחַ): vorerst Platzhalter, schaltet nur ihre Anzeige ----
-(function () {
-  const k = document.getElementById('formChelwa'); if (!k) return;
-  k.onclick = () => { k.classList.toggle('on'); k.blur(); };
-})();
-
 // ---- Frequenz-Lupe im leeren Feld des Strahls nordöstlich des Quadrats (wie in „Tehillim 119, 33 Verse“).
 // Die Fläche folgt genau dem Umriss des Feldes (Bleistiftränder des Strahls und Kanten der Buchstaben).
 // Der Klang fließt von zentral nach peripher: am inneren Rand erscheint, was gerade erklingt, und wandert nach außen.
@@ -1424,9 +1415,9 @@ function geoZuBild(lat, lon) {
   map.on('mouseout', () => k.classList.remove('an'));
 })();
 
-// ---- Sammelpunkt · Erde: ein fest gesetzter Punkt in echten Koordinaten (WGS 84), eigene Ebene über allem; online nicht veränderbar ----
+// ---- Sammelpunkt · Erde (Schaltfläche חֵלְוָתֵיהּ, aramäisch): ein fest gesetzter Punkt in echten Koordinaten (WGS 84), eigene Ebene über allem; online nicht veränderbar ----
 (function () {
-  const knopf = document.getElementById('wegBtn'), info = document.getElementById('wegInfo'); if (!knopf) return;
+  const knopf = document.getElementById('formChelwa'), info = document.getElementById('wegInfo'); if (!knopf) return;
   const WP = [{ n: 'Sammelpunkt', lat: 31.777, lon: 35.222 }];
   const pane = map.createPane('wegPane'); pane.style.zIndex = 660;
   const gruppe = L.layerGroup();
