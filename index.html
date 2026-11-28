@@ -1463,15 +1463,26 @@ function geoZuBild(lat, lon) {
     return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, 3)}° N · ${f(w.lon, 3)}° O</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
   }).join('');
   // anfliegen, ohne dass das Menü den Punkt verdeckt: breit → rechts daneben, schmal → darunter
-  // Während Hinfliegen und Heranzoomen nur das Luftbild; bei Ankunft Kalligraphie mit ANKUNFT_KAL % Deckkraft (übrige Ebenen wie vorher)
-  const ANKUNFT_KAL = 60;
+  // Während Hinfliegen und Heranzoomen nur das Luftbild; am Sammelpunkt bleiben Kalligraphie und Buchstaben aus (nur die Erde)
   let uhr = null;
   function ankunft() {
     clearTimeout(uhr); map.off('moveend', ankunft);
-    if (!document.body.classList.contains('nurErde')) return;
-    const on = document.getElementById('kalOn'), op = document.getElementById('kalOp');
-    on.checked = true; op.value = ANKUNFT_KAL; kalStyle();
     document.body.classList.remove('nurErde');
+  }
+  // Am Sammelpunkt nur die Erde: Kalligraphie und Buchstaben (samt Polar 782) aus, Gabriel check up aus.
+  // Beim Ausschalten des Sammelpunkts kehren Kalligraphie und Buchstaben so zurück, wie sie vorher waren.
+  const kalOnEl = document.getElementById('kalOn'), alleEl = document.getElementById('alleOn');
+  let vorher = null;
+  const setzeCb = (cb, v) => { if (cb && cb.checked !== v) { cb.checked = v; cb.dispatchEvent(new Event('change')); } };
+  function nurErdeEbenen() {
+    if (!vorher) vorher = { kal: kalOnEl.checked, alle: alleEl ? alleEl.checked : true };
+    const g = document.getElementById('gabrielBtn'); if (g && g.classList.contains('on')) g.click();
+    setzeCb(kalOnEl, false); setzeCb(alleEl, false);
+  }
+  function ebenenZurueck() {
+    if (!vorher) return;
+    // erst die Buchstaben (ihre Ebenen schalten die Kalligraphie mit ein), dann die Kalligraphie wie vorher
+    setzeCb(alleEl, vorher.alle); kalOnEl.checked = vorher.kal; kalStyle(); vorher = null;
   }
   function zeig(pkte, zoom) {
     const r = document.getElementById('nav').getBoundingClientRect(), schmal = innerWidth < 700;
@@ -1490,10 +1501,10 @@ function geoZuBild(lat, lon) {
   let an = false;
   knopf.onclick = () => {
     an = !an; knopf.classList.toggle('on', an); info.classList.toggle('an', an); knopf.blur();
-    if (an) { ohneSchwaerze(); gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else { gruppe.remove(); ankunft(); }
+    if (an) { ohneSchwaerze(); nurErdeEbenen(); gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else { gruppe.remove(); ankunft(); ebenenZurueck(); }
   };
   document.getElementById('wegListe').addEventListener('click', e => {
-    const fl = e.target.closest('[data-flug]'); if (fl) { ohneSchwaerze(); const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
+    const fl = e.target.closest('[data-flug]'); if (fl) { ohneSchwaerze(); nurErdeEbenen(); const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
   });
 })();
 
