@@ -1144,7 +1144,16 @@ kalTransform(map.latLngToLayerPoint(kalLL), map.getZoom());
   const setzeAlle = on => lagen.forEach(b => { if (b.classList.contains('on') !== on) b.click(); });
   const setzeSchw = on => { if (schwB.classList.contains('on') !== on) schwB.click(); };
   alleOn.onchange = () => { setzeAlle(alleOn.checked); alleOn.blur(); };
-  schwOn.onchange = () => { setzeSchw(schwOn.checked); schwOn.blur(); };   // Schwärze alleinstehend: schaltet keine andere Ebene mit
+  // Schwärze von Hand einschalten: Sammelpunkt (חֵלְוָתֵיהּ) aus, Kamera zurück in die Ausgangsansicht (goldener Kreis füllt das Bild).
+  // Der Intro-Rundgang schaltet per Skript (isTrusted = false) und bleibt davon unberührt.
+  schwOn.onchange = e => {
+    setzeSchw(schwOn.checked);
+    if (e.isTrusted && schwOn.checked) {
+      const sp = document.getElementById('formChelwa'); if (sp && sp.classList.contains('on')) sp.click();
+      map.flyToBounds(kreisBounds(), { padding: [6, 6], duration: 1.2 });
+    }
+    schwOn.blur();
+  };
   setzeAlle(true);
 })();
 
