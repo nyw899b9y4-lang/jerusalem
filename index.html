@@ -203,6 +203,8 @@
   #map.fernsicht .gate span { display: none; }
   #map.fernsicht .gate i { pointer-events: auto; cursor: default; width: 12px; height: 12px; left: -6px; top: -6px; }
   #map.fernsicht .gate i:hover + span { display: block; }
+  .porph i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; background: #9c1f7a; border: 1px solid #000; border-radius: 50%; }
+  #nav.gesperrt #navToggle { opacity: .35; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -1532,6 +1534,28 @@ var FERN_Z = 13.75;   // var: wird schon vorher von der Fernsicht gelesen
 (function () {
   map.fitBounds(kreisBounds(), { padding: [6, 6], animate: false });
   FERN_Z = map.getZoom() - 0.5;          // Fernsicht (nur Tor-Punkte) ab einer halben Stufe unter dem Startbild
+  document.getElementById('map').classList.toggle('fernsicht', map.getZoom() <= FERN_Z);
+})();
+
+// ---- Porphyrios-Kirche, Gaza (31,5033 N / 34,4621 O): acht purpurne Punkte als Quadrat (3 × 3 ohne Mitte) um die Kirche, Erdschicht ----
+const PORPH = { lat: 31.5033062, lon: 34.4620836, halb: 450, zoom: 12.5 };   // halbe Seitenlänge in m; Höhe wie die Fernsicht der Tore
+(function () {
+  const mLat = 111320, mLon = 111320 * Math.cos(PORPH.lat * Math.PI / 180);
+  [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].forEach(([dx, dy]) => {
+    const ll = [PORPH.lat - dy * PORPH.halb / mLat, PORPH.lon + dx * PORPH.halb / mLon];
+    L.marker(ll, { icon: L.divIcon({ className: 'porph', html: '<i></i>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(map);
+  });
+})();
+
+// ---- Start über den Link ?blick=porphyrios (oder ?blick=gaza): Blick von der Kirche, Menü eingeklappt und gesperrt ----
+(function () {
+  let blick = '';
+  try { blick = (new URLSearchParams(location.search).get('blick') || '').toLowerCase(); } catch (e) {}
+  if (blick !== 'porphyrios' && blick !== 'gaza') return;
+  const nav = document.getElementById('nav');
+  nav.classList.add('zu', 'gesperrt');
+  const t = document.getElementById('navToggle'); t.disabled = true; t.tabIndex = -1; t.title = 'gesperrt';
+  map.setView([PORPH.lat, PORPH.lon], PORPH.zoom, { animate: false });
   document.getElementById('map').classList.toggle('fernsicht', map.getZoom() <= FERN_Z);
 })();
 </script>
