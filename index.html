@@ -57,7 +57,7 @@
   #v41.on { display: block; }
   #v41 .waw { animation: puls 1.8s ease-in-out infinite; }
   @keyframes puls { 0%,100% { opacity: .95; } 50% { opacity: .35; } }
-  #map.schwarz #v41 > line, #map.schwarz #v41 > g:not(#bst) > rect { display: none; }
+  #v41.schwarz > line, #v41.schwarz > g:not(#bst) > rect { display: none; }
   .vnr { display: none; }
   #v41 g:hover > .vnr, #resch g:hover > .vnr, #mem g.mi:hover > .vnr, .vnr.zeig { display: inline; }
   #v41 g > .waw, #resch g > .rk, #mem .mring { pointer-events: all; }
@@ -161,7 +161,6 @@
   .formbtn { font-family: 'SBL Hebrew','Ezra SIL','Times New Roman',serif; font-size: 19px; padding: 2px 12px; direction: rtl; }
   #formChel.on { background: #4aa3ff; border-color: #bfe0ff; color: #000; }
   #formRuach.on { background: #d9eeff; border-color: #fff; color: #000; }
-  #nav #formChelwa.on { background: #ff4d8d; border-color: #fff; color: #000; }
   #mem text.memton { transition: fill .18s, stroke-width .18s, filter .18s; }
   #startFlaeche { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center;
     background: transparent; cursor: pointer; transition: opacity .5s ease; -webkit-tap-highlight-color: transparent; }
@@ -171,10 +170,9 @@
   @keyframes startPuls { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
   #startFlaeche.weg { opacity: 0; }
   body.vorStart .gate, body.vorStart #nav { display: none; }
+  #wegBtn { padding: 3px 12px; } #nav #wegBtn.on { background: #ff4d8d; border-color: #fff; color: #000; }
   #wegInfo { display: none; margin: 2px 0 8px; font-size: 12.5px; }
   #wegInfo.an { display: block; }
-  .leaflet-map-pane > .leaflet-pane:not(.leaflet-tile-pane) { transition: opacity .5s ease; }
-  body.nurErde .leaflet-map-pane > .leaflet-pane:not(.leaflet-tile-pane) { opacity: 0; pointer-events: none; }
   #wegListe { margin: 6px 0 0; padding: 0; list-style: none; }
   #wegListe li { display: flex; justify-content: space-between; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid #333; }
   #wegListe .k { color: #aeb4c0; font-variant-numeric: tabular-nums; }
@@ -226,9 +224,12 @@
       <input type="range" id="kalOp" min="0" max="100" value="100" autocomplete="off"></div>
     <div class="ebene"><input type="checkbox" id="alleOn" checked autocomplete="off"><label for="alleOn">Buchstaben und Polar 782</label></div>
     <div class="ebene"><input type="checkbox" id="schwOn" autocomplete="off"><label for="schwOn">Schwärze</label></div>
-    <div class="ebene"><button id="formChelwa" class="formbtn" title="Sammelpunkt · Erde (31,777 N / 35,222 O)">חֵלְוָתֵיהּ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChel" class="formbtn" title="Darstellung חֵילוֹתֶיהָ mit Ton (Mem-Strophe)">חֵילוֹתֶיהָ</button></div>
-    <div id="wegInfo"><ul id="wegListe"></ul></div>
+    <div class="ebene" id="tonZeile"><input type="checkbox" id="tonOn" checked autocomplete="off"><label for="tonOn">Ton</label></div>
+    <div class="ebene"><button id="formChel" class="formbtn">חֵילוֹתֶיהָ</button><button id="formRuach" class="formbtn">רוּחַ</button></div>
     <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
+    <div class="ebene"><button id="wegBtn">Sammelpunkt · Erde</button></div>
+    <div id="wegInfo"><div class="de">Fest gesetzter Punkt in echten Koordinaten (WGS 84) auf der Erdschicht, unabhängig von der Kalligraphie.</div>
+      <ul id="wegListe"></ul></div>
     <div id="altNav" hidden>
     <div id="ziele"></div>
     <div class="trenn"></div>
@@ -654,28 +655,21 @@ document.getElementById('korrReset').onclick = e => {
 setzeModus('buchstaben');
 // Falls eine Webschrift erst später geladen wird: neu vermessen
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { for (const k in messCache) delete messCache[k]; zeichneBuchstaben(); });
-// ---- Schwärze: eigene, alleinstehende Ebene (seit 28.11.2026) ----
-// Liegt direkt über den Kalligraphie-Kacheln und unter allen Buchstabenebenen; an keine andere Ebene gekoppelt.
-// Umfang: das Blatt (4538 × 6000 Bildpixel). Einziger Zustand ist die Klasse „schwarz“ an #map;
-// was darüber verschwindet oder erscheint (Tor-Marker, Tornamen, Waw-Linien, Lupe), richtet sich nur danach.
-const schwEbene = document.createElementNS(NS, 'svg');
-schwEbene.id = 'schwaerze';
-schwEbene.setAttribute('width', KAL.w); schwEbene.setAttribute('height', KAL.h);
-schwEbene.setAttribute('viewBox', `0 0 ${KAL.w} ${KAL.h}`);
-schwEbene.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;display:none';
+// Schwärze: deckt die Kalligraphie ab, nur das digitale Schriftbild bleibt stehen
 const schwarz = document.createElementNS(NS, 'rect');
 schwarz.setAttribute('x', 0); schwarz.setAttribute('y', 0);
 schwarz.setAttribute('width', KAL.w); schwarz.setAttribute('height', KAL.h);
-schwarz.setAttribute('fill', '#000');
-schwEbene.appendChild(schwarz);
-wrap.insertBefore(schwEbene, v41);   // über den Kacheln, unter Waw, Polar und allen weiteren Ebenen
+schwarz.setAttribute('fill', '#000'); schwarz.style.display = 'none';
+v41.insertBefore(schwarz, v41.firstChild);
 const schwBtn = document.getElementById('schwBtn'), schwOp = document.getElementById('schwOp');
 schwOp.oninput = () => schwarz.setAttribute('fill-opacity', schwOp.value / 100);
 schwBtn.onclick = () => {
-  const on = schwEbene.style.display === 'none';
-  schwEbene.style.display = on ? '' : 'none';
+  const on = schwarz.style.display === 'none';
+  schwarz.style.display = on ? '' : 'none';
   schwBtn.classList.toggle('on', on);
+  v41.classList.toggle('schwarz', on);
   document.getElementById('map').classList.toggle('schwarz', on);
+  if (on && !document.getElementById('wawBst').checked) { document.getElementById('wawBst').checked = true; bstGrp.style.display = ''; }
   schwBtn.blur();
 };
 document.getElementById('wawBst').onchange = e => { bstGrp.style.display = e.target.checked ? '' : 'none'; e.target.blur(); };
@@ -703,6 +697,7 @@ v41Btn.onclick = () => {
   const on = v41.classList.toggle('on');
   v41Btn.classList.toggle('on', on); v41Info.classList.toggle('on', on);
   v41Btn.textContent = on ? 'Ausblenden' : 'Einblenden';
+  document.getElementById('map').classList.toggle('schwarz', on && v41.classList.contains('schwarz'));
   Object.values(wawEl).forEach(g => g.style.opacity = 1);
   liste.querySelectorAll('.vers').forEach(e => e.classList.remove('aktiv'));
   if (on && !kalOn.checked) { kalOn.checked = true; kalStyle(); }
@@ -1143,17 +1138,8 @@ kalTransform(map.latLngToLayerPoint(kalLL), map.getZoom());
   const alleOn = document.getElementById('alleOn'), schwOn = document.getElementById('schwOn'), schwB = document.getElementById('schwBtn');
   const setzeAlle = on => lagen.forEach(b => { if (b.classList.contains('on') !== on) b.click(); });
   const setzeSchw = on => { if (schwB.classList.contains('on') !== on) schwB.click(); };
-  alleOn.onchange = () => { setzeAlle(alleOn.checked); alleOn.blur(); };
-  // Schwärze von Hand einschalten: Sammelpunkt (חֵלְוָתֵיהּ) aus, Kamera zurück in die Ausgangsansicht (goldener Kreis füllt das Bild).
-  // Der Intro-Rundgang schaltet per Skript (isTrusted = false) und bleibt davon unberührt.
-  schwOn.onchange = e => {
-    setzeSchw(schwOn.checked);
-    if (e.isTrusted && schwOn.checked) {
-      const sp = document.getElementById('formChelwa'); if (sp && sp.classList.contains('on')) sp.click();
-      map.flyToBounds(kreisBounds(), { padding: [6, 6], duration: 1.2 });
-    }
-    schwOn.blur();
-  };
+  alleOn.onchange = () => { setzeAlle(alleOn.checked); if (alleOn.checked) setzeSchw(schwOn.checked); alleOn.blur(); };
+  schwOn.onchange = () => { if (schwOn.checked && !alleOn.checked) { alleOn.checked = true; setzeAlle(true); } setzeSchw(schwOn.checked); schwOn.blur(); };
   setzeAlle(true);
 })();
 
@@ -1166,15 +1152,8 @@ kalTransform(map.latLngToLayerPoint(kalLL), map.getZoom());
     if (typeof abwPop !== 'undefined') abwPop.style.display = 'none';
     zeichneBuchstaben(); zeichneResch(); zeichneChet(); zeichneMem();
   }
-  // Ton gehört zu חֵילוֹתֶיהָ: drücken = Mem-Strophe erklingt (läuft sie schon, spielt sie weiter), lösen = Ton aus.
-  // Nur bei Bedienung von Hand (isTrusted); die Klicks des Intro-Rundgangs lassen den Ton unberührt.
-  function ton(war) {
-    const ist = FORM === 'chel';
-    if (ist && !war) { MEM_TON.muted = false; if (MEM_TON.paused && !memFolge) spieleMemFolge(97); }
-    if (!ist && war) { memFolge = 0; MEM_TON.pause(); }
-  }
-  bc.onclick = e => { const war = FORM === 'chel'; setze(war ? 'text' : 'chel'); if (e.isTrusted) ton(war); bc.blur(); };
-  br.onclick = e => { const war = FORM === 'chel'; setze(FORM === 'ruach' ? 'text' : 'ruach'); if (e.isTrusted) ton(war); br.blur(); };
+  bc.onclick = () => { setze(FORM === 'chel' ? 'text' : 'chel'); bc.blur(); };
+  br.onclick = () => { setze(FORM === 'ruach' ? 'text' : 'ruach'); br.blur(); };
 })();
 
 // ---- Nach dem Antippen der Startfläche: Kalligraphie von 70 % auf 100 % einblenden, dann ausblenden (etwa 3,3 s) ----
@@ -1248,7 +1227,7 @@ function rundgang() {
   let aus = false; const uhr = [];
   const stopp = () => { aus = true; uhr.forEach(clearTimeout); introSperre(false); };
   // Ein Griff ins Menü hält den Rundgang an – außer beim Ton an/aus
-  nav.addEventListener('pointerdown', e => { if (aus) return; stopp(); });
+  nav.addEventListener('pointerdown', e => { if (aus || (e.target.closest && e.target.closest('#tonZeile'))) return; stopp(); });
   const setzeSchw = v => { if (schw.checked !== v) { schw.checked = v; schw.dispatchEvent(new Event('change')); } };
   const form = f => { if (FORM !== f) { if (f === 'text') (FORM === 'chel' ? bc : br).click(); else (f === 'chel' ? bc : br).click(); } };
   const nach = (ms, fn) => uhr.push(setTimeout(() => { if (!aus) fn(); }, ms));
@@ -1294,6 +1273,13 @@ let memFolge = 0;
 function spieleMemFolge(v) { memFolge = v; spieleMemVers(v); }
 MEM_TON.addEventListener('ended', () => { if (memFolge && memFolge < 104) spieleMemFolge(memFolge + 1); else memFolge = 0; });
 memL.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('memton')) memFolge = 0; }, true);
+
+// ---- Ton an/aus: stumm geschaltet läuft die Lesung (und das Wortleuchten) lautlos weiter ----
+(function () {
+  const ton = document.getElementById('tonOn'); if (!ton) return;
+  ton.onchange = () => { MEM_TON.muted = !ton.checked; ton.blur(); };
+})();
+
 // ---- Frequenz-Lupe im leeren Feld des Strahls nordöstlich des Quadrats (wie in „Tehillim 119, 33 Verse“).
 // Die Fläche folgt genau dem Umriss des Feldes (Bleistiftränder des Strahls und Kanten der Buchstaben).
 // Der Klang fließt von zentral nach peripher: am inneren Rand erscheint, was gerade erklingt, und wandert nach außen.
@@ -1424,9 +1410,9 @@ function geoZuBild(lat, lon) {
   map.on('mouseout', () => k.classList.remove('an'));
 })();
 
-// ---- Sammelpunkt · Erde (Schaltfläche חֵלְוָתֵיהּ, aramäisch): ein fest gesetzter Punkt in echten Koordinaten (WGS 84), eigene Ebene über allem; online nicht veränderbar ----
+// ---- Sammelpunkt · Erde: ein fest gesetzter Punkt in echten Koordinaten (WGS 84), eigene Ebene über allem; online nicht veränderbar ----
 (function () {
-  const knopf = document.getElementById('formChelwa'), info = document.getElementById('wegInfo'); if (!knopf) return;
+  const knopf = document.getElementById('wegBtn'), info = document.getElementById('wegInfo'); if (!knopf) return;
   const WP = [{ n: 'Sammelpunkt', lat: 31.777, lon: 35.222 }];
   const pane = map.createPane('wegPane'); pane.style.zIndex = 660;
   const gruppe = L.layerGroup();
@@ -1436,32 +1422,19 @@ function geoZuBild(lat, lon) {
       .bindTooltip(w.n, { permanent: true, direction: 'top', offset: [0, -9], className: 'wegTip', pane: 'wegPane' }).addTo(gruppe);
   });
   document.getElementById('wegListe').innerHTML = WP.map((w, i) => {
-    return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, 3)}° N · ${f(w.lon, 3)}° O</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
+    const [x, y] = geoZuBild(w.lat, w.lon), bild = x >= 0 && y >= 0 && x <= KAL.w && y <= KAL.h ? ` · Bild X ${Math.round(x)} / Y ${Math.round(y)}` : '';
+    return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, 3)}° N · ${f(w.lon, 3)}° O${bild}</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
   }).join('');
   // anfliegen, ohne dass das Menü den Punkt verdeckt: breit → rechts daneben, schmal → darunter
-  // Während Hinfliegen und Heranzoomen nur das Luftbild; bei Ankunft Kalligraphie mit ANKUNFT_KAL % Deckkraft (übrige Ebenen wie vorher)
-  const ANKUNFT_KAL = 60;
-  let uhr = null;
-  function ankunft() {
-    clearTimeout(uhr); map.off('moveend', ankunft);
-    if (!document.body.classList.contains('nurErde')) return;
-    const on = document.getElementById('kalOn'), op = document.getElementById('kalOp');
-    on.checked = true; op.value = ANKUNFT_KAL; kalStyle();
-    document.body.classList.remove('nurErde');
-  }
   function zeig(pkte, zoom) {
     const r = document.getElementById('nav').getBoundingClientRect(), schmal = innerWidth < 700;
     const tl = schmal ? [30, Math.min(r.bottom + 30, innerHeight - 140)] : [r.right + 60, 90];
-    document.body.classList.add('nurErde');
-    map.off('moveend', ankunft); clearTimeout(uhr);
-    map.flyToBounds(L.latLngBounds(pkte), { paddingTopLeft: tl, paddingBottomRight: [60, 60], maxZoom: zoom, duration: 1.6 });
-    map.once('moveend', ankunft);
-    uhr = setTimeout(ankunft, 3500);   // falls die Karte schon dort war und kein Flug stattfindet
+    map.flyToBounds(L.latLngBounds(pkte), { paddingTopLeft: tl, paddingBottomRight: [60, 60], maxZoom: zoom, duration: 1.1 });
   }
   let an = false;
   knopf.onclick = () => {
     an = !an; knopf.classList.toggle('on', an); info.classList.toggle('an', an); knopf.blur();
-    if (an) { gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else { gruppe.remove(); ankunft(); }
+    if (an) { gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else gruppe.remove();
   };
   document.getElementById('wegListe').addEventListener('click', e => {
     const fl = e.target.closest('[data-flug]'); if (fl) { const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
