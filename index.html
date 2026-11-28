@@ -232,7 +232,7 @@
     <div class="ebene formSpalte"><button id="formChel" class="formbtn" title="Darstellung חֵילוֹתֶיהָ, gekoppelt an die Schwärze">חֵילוֹתֶיהָ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChelwa" class="formbtn" title="Sammelpunkt · Erde (31,777 N / 35,222 O)">חֵלְוָתֵיהּ</button></div>
     <div id="wegInfo"><ul id="wegListe"></ul></div>
     <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
-    <div class="ebene"><button id="rollBtn" title="Intro abspielen (mit Ton)">roll</button></div>
+    <div class="ebene"><button id="rollBtn" title="Intro abspielen (mit Ton); während der Ton läuft: anhalten und ans Ende springen">roll</button></div>
     <div id="altNav" hidden>
     <div id="ziele"></div>
     <div class="trenn"></div>
@@ -1197,7 +1197,17 @@ let rollLauf = 0;   // Laufnummer: ein neues „roll“ beendet ein noch laufend
   // Stützpunkte [Zeit in s, Deckkraft in %]: von 70 auf 100, dann ganz aus (nach dem Rundgang 100)
   const P = [[0, 70], [1.5, 100], [3.3, 0]];
   const weich = t => (1 - Math.cos(Math.PI * t)) / 2;
+  // roll während der Ton läuft: Ton anhalten und ans Ende des Intros springen (Psalmtext, Kalligraphie 100 %, Schwärze aus)
+  function zumEnde() {
+    rollLauf++; memFolge = 0; MEM_TON.pause();
+    const t = document.getElementById('startFlaeche'); if (t) t.remove();
+    document.body.classList.remove('vorStart'); alleSetzen(true);
+    const schw = document.getElementById('schwOn'); if (schw && schw.checked) { schw.checked = false; schw.dispatchEvent(new Event('change')); }
+    if (FORM !== 'text') document.getElementById(FORM === 'chel' ? 'formChel' : 'formRuach').click();
+    op.value = 100; kalStyle(); introSperre(false); knopf.classList.remove('on');
+  }
   knopf.onclick = () => {
+    if (!MEM_TON.paused) { zumEnde(); knopf.blur(); return; }
     const lauf = ++rollLauf; knopf.blur(); knopf.classList.add('on');
     let abbruch = false, t0 = null;
     const ab = () => abbruch = true;
@@ -1370,13 +1380,17 @@ const LUPE_FELD = {"x": 2652, "y": 1380, "w": 212, "h": 235, "bits": "AAAwAAAAAA
   wrap.appendChild(ebene);
   const STELLEN = () => [lage(153), mlage(175), mlage(209)];   // Waw V. 46 (א), Mem V. 103 (ך), Mem V. 104 (ח)
   const add = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); (p || ebene).appendChild(e); return e; };
+  const mapEl = document.getElementById('map');
   function zeichne() {
     while (ebene.firstChild) ebene.removeChild(ebene.firstChild);
+    // Bei Schwärze kein Blinken: die Ringe stehen ruhig, ohne Welle
+    const ruhig = mapEl.classList.contains('schwarz');
     STELLEN().forEach(([x, y]) => {
       // fester, blinkender Ring
       const r1 = add('circle', { cx: x, cy: y, r: 34, fill: 'none', stroke: '#ffffff', 'stroke-width': 7 });
-      add('animate', { attributeName: 'stroke-opacity', values: '1;0.15;1', dur: '0.9s', repeatCount: 'indefinite' }, r1);
       const r2 = add('circle', { cx: x, cy: y, r: 34, fill: 'none', stroke: '#26c6da', 'stroke-width': 3 });
+      if (ruhig) return;
+      add('animate', { attributeName: 'stroke-opacity', values: '1;0.15;1', dur: '0.9s', repeatCount: 'indefinite' }, r1);
       add('animate', { attributeName: 'stroke-opacity', values: '0.2;1;0.2', dur: '0.9s', repeatCount: 'indefinite' }, r2);
       // sich ausbreitende Welle
       const r3 = add('circle', { cx: x, cy: y, r: 34, fill: 'none', stroke: '#ffffff', 'stroke-width': 4 });
@@ -1398,6 +1412,12 @@ const LUPE_FELD = {"x": 2652, "y": 1380, "w": 212, "h": 235, "bits": "AAAwAAAAAA
       map.flyToBounds(L.latLngBounds(p), { padding: [90, 90], maxZoom: 17.5, duration: 1.2 });
     } else ebene.style.display = 'none';
   };
+  // Schwärze an/aus: eingeschaltetes Check up neu zeichnen (ruhig bzw. blinkend)
+  let warSchwarz = mapEl.classList.contains('schwarz');
+  new MutationObserver(() => {
+    const ist = mapEl.classList.contains('schwarz');
+    if (ist !== warSchwarz) { warSchwarz = ist; if (an) zeichne(); }
+  }).observe(mapEl, { attributes: true, attributeFilter: ['class'] });
 })();
 
 // ---- Zoomstufe am +/−-Feld: erscheint beim Überfahren (auf Touch-Geräten kurz nach jedem Zoomen) ----
@@ -1461,13 +1481,18 @@ function geoZuBild(lat, lon) {
     map.once('moveend', ankunft);
     uhr = setTimeout(ankunft, 3500);   // falls die Karte schon dort war und kein Flug stattfindet
   }
+  // Sammelpunkt (חֵלְוָתֵיהּ oder ↗): die Schwärze ist dabei nie aktiv – sie geht aus, und mit ihr חֵילוֹתֶיהָ
+  function ohneSchwaerze() {
+    if (window.setzeSchwVonHand) setzeSchwVonHand(false);
+    if (window.setzeChelVonHand) setzeChelVonHand(false);
+  }
   let an = false;
   knopf.onclick = () => {
     an = !an; knopf.classList.toggle('on', an); info.classList.toggle('an', an); knopf.blur();
-    if (an) { gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else { gruppe.remove(); ankunft(); }
+    if (an) { ohneSchwaerze(); gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else { gruppe.remove(); ankunft(); }
   };
   document.getElementById('wegListe').addEventListener('click', e => {
-    const fl = e.target.closest('[data-flug]'); if (fl) { const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
+    const fl = e.target.closest('[data-flug]'); if (fl) { ohneSchwaerze(); const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
   });
 })();
 
