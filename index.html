@@ -158,6 +158,8 @@
   #memPop { transition: opacity .6s ease; }
   #memPop.blasst { opacity: 0; }
   @media (prefers-reduced-motion: reduce) { #memPop { transition: none; } }
+  .formSpalte { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 8.5em; }
+  .formSpalte .formbtn { width: 100%; text-align: center; }
   .formbtn { font-family: 'SBL Hebrew','Ezra SIL','Times New Roman',serif; font-size: 19px; padding: 2px 12px; direction: rtl; }
   #formChel.on { background: #4aa3ff; border-color: #bfe0ff; color: #000; }
   #formRuach.on { background: #d9eeff; border-color: #fff; color: #000; }
@@ -227,7 +229,7 @@
       <input type="range" id="kalOp" min="0" max="100" value="100" autocomplete="off"></div>
     <div class="ebene"><input type="checkbox" id="alleOn" checked autocomplete="off"><label for="alleOn">Buchstaben und Polar 782</label></div>
     <div class="ebene"><input type="checkbox" id="schwOn" autocomplete="off"><label for="schwOn">Schwärze</label></div>
-    <div class="ebene"><button id="formChelwa" class="formbtn" title="Sammelpunkt · Erde (31,777 N / 35,222 O)">חֵלְוָתֵיהּ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChel" class="formbtn" title="Darstellung חֵילוֹתֶיהָ mit Ton (Mem-Strophe)">חֵילוֹתֶיהָ</button></div>
+    <div class="ebene formSpalte"><button id="formChel" class="formbtn" title="Darstellung חֵילוֹתֶיהָ mit Ton (Mem-Strophe), gekoppelt an die Schwärze">חֵילוֹתֶיהָ</button><button id="formRuach" class="formbtn">רוּחַ</button><button id="formChelwa" class="formbtn" title="Sammelpunkt · Erde (31,777 N / 35,222 O)">חֵלְוָתֵיהּ</button></div>
     <div id="wegInfo"><ul id="wegListe"></ul></div>
     <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
     <div class="ebene"><button id="rollBtn" title="Intro abspielen (mit Ton)">roll</button></div>
@@ -1148,12 +1150,18 @@ kalTransform(map.latLngToLayerPoint(kalLL), map.getZoom());
   alleOn.onchange = () => { setzeAlle(alleOn.checked); alleOn.blur(); };
   // Schwärze von Hand einschalten: Sammelpunkt (חֵלְוָתֵיהּ) aus, Kamera zurück in die Ausgangsansicht (goldener Kreis füllt das Bild).
   // Der Intro-Rundgang schaltet per Skript (isTrusted = false) und bleibt davon unberührt.
-  schwOn.onchange = e => {
-    setzeSchw(schwOn.checked);
-    if (e.isTrusted && schwOn.checked) {
+  const schwHand = an => {
+    setzeSchw(an);
+    if (an) {
       const sp = document.getElementById('formChelwa'); if (sp && sp.classList.contains('on')) sp.click();
       map.flyToBounds(kreisBounds(), { padding: [6, 6], duration: 1.2 });
     }
+  };
+  // Schwärze und חֵילוֹתֶיהָ laufen synchron (beide Richtungen), aber nur bei Bedienung von Hand; Rundgang und roll schalten per Skript und bleiben unberührt.
+  window.setzeSchwVonHand = an => { if (schwOn.checked === an) return; schwOn.checked = an; schwHand(an); };
+  schwOn.onchange = e => {
+    if (e.isTrusted) { schwHand(schwOn.checked); if (window.setzeChelVonHand) setzeChelVonHand(schwOn.checked); }
+    else setzeSchw(schwOn.checked);
     schwOn.blur();
   };
   setzeAlle(true);
@@ -1175,8 +1183,11 @@ kalTransform(map.latLngToLayerPoint(kalLL), map.getZoom());
     if (ist && !war) { MEM_TON.muted = false; if (MEM_TON.paused && !memFolge) spieleMemFolge(97); }
     if (!ist && war) { memFolge = 0; MEM_TON.pause(); }
   }
-  bc.onclick = e => { const war = FORM === 'chel'; setze(war ? 'text' : 'chel'); if (e.isTrusted) ton(war); bc.blur(); };
-  br.onclick = e => { const war = FORM === 'chel'; setze(FORM === 'ruach' ? 'text' : 'ruach'); if (e.isTrusted) ton(war); br.blur(); };
+  // von der Schwärze aus (von Hand): חֵילוֹתֶיהָ mit Ton an bzw. aus
+  window.setzeChelVonHand = an => { const war = FORM === 'chel'; if (an === war) return; setze(an ? 'chel' : 'text'); ton(war); };
+  const schwSync = () => { if (window.setzeSchwVonHand) setzeSchwVonHand(FORM === 'chel'); };
+  bc.onclick = e => { const war = FORM === 'chel'; setze(war ? 'text' : 'chel'); if (e.isTrusted) { ton(war); schwSync(); } bc.blur(); };
+  br.onclick = e => { const war = FORM === 'chel'; setze(FORM === 'ruach' ? 'text' : 'ruach'); if (e.isTrusted) { ton(war); if (war) schwSync(); } br.blur(); };
 })();
 
 // ---- Start ohne Intro: die Seite öffnet gleich im fertigen Bild (Psalmtext, alle Ebenen, Kalligraphie 100 %, ohne Ton).
