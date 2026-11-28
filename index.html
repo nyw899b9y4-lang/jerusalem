@@ -173,8 +173,6 @@
   #wegBtn { padding: 3px 12px; } #nav #wegBtn.on { background: #ff4d8d; border-color: #fff; color: #000; }
   #wegInfo { display: none; margin: 2px 0 8px; font-size: 12.5px; }
   #wegInfo.an { display: block; }
-  #wegInfo .wz { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 4px; margin: 4px 0; }
-  #wegInfo input { box-sizing: border-box; min-width: 0; width: 100%; font: 14px system-ui, sans-serif; padding: 4px 6px; background: #111; color: #eee; border: 1px solid #555; border-radius: 4px; }
   #wegListe { margin: 6px 0 0; padding: 0; list-style: none; }
   #wegListe li { display: flex; justify-content: space-between; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid #333; }
   #wegListe .k { color: #aeb4c0; font-variant-numeric: tabular-nums; }
@@ -229,10 +227,8 @@
     <div class="ebene" id="tonZeile"><input type="checkbox" id="tonOn" checked autocomplete="off"><label for="tonOn">Ton</label></div>
     <div class="ebene"><button id="formChel" class="formbtn">חֵילוֹתֶיהָ</button><button id="formRuach" class="formbtn">רוּחַ</button></div>
     <div class="ebene"><button id="gabrielBtn">Gabriel check up</button></div>
-    <div class="ebene"><button id="wegBtn">Wegpunkte · Erde</button></div>
-    <div id="wegInfo"><div class="de">Echte Koordinaten (WGS 84) auf der Erdschicht, unabhängig von der Kalligraphie. Karte antippen übernimmt die Stelle.</div>
-      <div class="wz"><input id="wegLat" inputmode="decimal" placeholder="Breite N" value="31,777" autocomplete="off"><input id="wegLon" inputmode="decimal" placeholder="Länge O" value="35,222" autocomplete="off"></div>
-      <div class="wz"><input id="wegName" placeholder="Name" autocomplete="off"><button id="wegSetzen">Setzen</button></div>
+    <div class="ebene"><button id="wegBtn">Sammelpunkt · Erde</button></div>
+    <div id="wegInfo"><div class="de">Fest gesetzter Punkt in echten Koordinaten (WGS 84) auf der Erdschicht, unabhängig von der Kalligraphie.</div>
       <ul id="wegListe"></ul></div>
     <div id="altNav" hidden>
     <div id="ziele"></div>
@@ -1414,30 +1410,21 @@ function geoZuBild(lat, lon) {
   map.on('mouseout', () => k.classList.remove('an'));
 })();
 
-// ---- Wegpunkte · Erde: Punkte in echten Koordinaten (WGS 84) auf der Erdschicht, eigene Ebene über allem ----
+// ---- Sammelpunkt · Erde: ein fest gesetzter Punkt in echten Koordinaten (WGS 84), eigene Ebene über allem; online nicht veränderbar ----
 (function () {
   const knopf = document.getElementById('wegBtn'), info = document.getElementById('wegInfo'); if (!knopf) return;
+  const WP = [{ n: 'Sammelpunkt', lat: 31.777, lon: 35.222 }];
   const pane = map.createPane('wegPane'); pane.style.zIndex = 660;
   const gruppe = L.layerGroup();
-  let WP = [{ n: 'Wegpunkt 1', lat: 31.777, lon: 35.222 }];
-  try { const g = JSON.parse(localStorage.getItem('wegpunkte1') || 'null'); if (Array.isArray(g)) WP = g; } catch (e) {}
   const f = (x, n) => x.toFixed(n).replace('.', ',');
-  const zahl = t => parseFloat(String(t).trim().replace(',', '.'));
-  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let wahl = null;
-  function zeichne() {
-    gruppe.clearLayers();
-    WP.forEach(w => {
-      L.circleMarker([w.lat, w.lon], { pane: 'wegPane', radius: 7, color: '#fff', weight: 2.5, fillColor: '#ff4d8d', fillOpacity: 1 })
-        .bindTooltip(esc(w.n), { permanent: true, direction: 'top', offset: [0, -9], className: 'wegTip', pane: 'wegPane' }).addTo(gruppe);
-    });
-    if (wahl) L.circleMarker(wahl, { pane: 'wegPane', radius: 6, color: '#ff4d8d', weight: 2.5, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(gruppe);
-    document.getElementById('wegListe').innerHTML = WP.map((w, i) => {
-      const [x, y] = geoZuBild(w.lat, w.lon), bild = x >= 0 && y >= 0 && x <= KAL.w && y <= KAL.h ? ` · Bild X ${Math.round(x)} / Y ${Math.round(y)}` : ' · außerhalb der Kalligraphie';
-      return `<li><span><b>${esc(w.n)}</b><br><span class="k">${f(w.lat, 6)}° N · ${f(w.lon, 6)}° O${bild}</span></span><span><button data-flug="${i}">↗</button> <button data-weg="${i}">×</button></span></li>`;
-    }).join('');
-    try { localStorage.setItem('wegpunkte1', JSON.stringify(WP)); } catch (e) {}
-  }
+  WP.forEach(w => {
+    L.circleMarker([w.lat, w.lon], { pane: 'wegPane', radius: 7, color: '#fff', weight: 2.5, fillColor: '#ff4d8d', fillOpacity: 1, interactive: false })
+      .bindTooltip(w.n, { permanent: true, direction: 'top', offset: [0, -9], className: 'wegTip', pane: 'wegPane' }).addTo(gruppe);
+  });
+  document.getElementById('wegListe').innerHTML = WP.map((w, i) => {
+    const [x, y] = geoZuBild(w.lat, w.lon), bild = x >= 0 && y >= 0 && x <= KAL.w && y <= KAL.h ? ` · Bild X ${Math.round(x)} / Y ${Math.round(y)}` : '';
+    return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, 3)}° N · ${f(w.lon, 3)}° O${bild}</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
+  }).join('');
   // anfliegen, ohne dass das Menü den Punkt verdeckt: breit → rechts daneben, schmal → darunter
   function zeig(pkte, zoom) {
     const r = document.getElementById('nav').getBoundingClientRect(), schmal = innerWidth < 700;
@@ -1447,25 +1434,10 @@ function geoZuBild(lat, lon) {
   let an = false;
   knopf.onclick = () => {
     an = !an; knopf.classList.toggle('on', an); info.classList.toggle('an', an); knopf.blur();
-    if (an) { gruppe.addTo(map); zeichne(); if (WP.length) zeig(WP.map(w => [w.lat, w.lon]), 17); }
-    else { gruppe.remove(); wahl = null; }
-  };
-  document.getElementById('wegSetzen').onclick = () => {
-    const lat = zahl(document.getElementById('wegLat').value), lon = zahl(document.getElementById('wegLon').value);
-    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
-    WP.push({ n: document.getElementById('wegName').value.trim() || 'Wegpunkt ' + (WP.length + 1), lat, lon });
-    document.getElementById('wegName').value = ''; wahl = null; zeichne();
+    if (an) { gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else gruppe.remove();
   };
   document.getElementById('wegListe').addEventListener('click', e => {
-    const d = e.target.closest('[data-weg]'), fl = e.target.closest('[data-flug]');
-    if (d) { WP.splice(+d.dataset.weg, 1); zeichne(); }
-    if (fl) { const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
-  });
-  map.on('click', e => {
-    if (!an) return;
-    wahl = [e.latlng.lat, e.latlng.lng];
-    document.getElementById('wegLat').value = f(e.latlng.lat, 6); document.getElementById('wegLon').value = f(e.latlng.lng, 6);
-    zeichne();
+    const fl = e.target.closest('[data-flug]'); if (fl) { const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
   });
 })();
 
