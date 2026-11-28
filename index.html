@@ -1383,13 +1383,10 @@ const LUPE_FELD = {"x": 2652, "y": 1380, "w": 212, "h": 235, "bits": "AAAwAAAAAA
   const mapEl = document.getElementById('map');
   function zeichne() {
     while (ebene.firstChild) ebene.removeChild(ebene.firstChild);
-    // Bei Schwärze kein Blinken: die Ringe stehen ruhig, ohne Welle
-    const ruhig = mapEl.classList.contains('schwarz');
     STELLEN().forEach(([x, y]) => {
       // fester, blinkender Ring
       const r1 = add('circle', { cx: x, cy: y, r: 34, fill: 'none', stroke: '#ffffff', 'stroke-width': 7 });
       const r2 = add('circle', { cx: x, cy: y, r: 34, fill: 'none', stroke: '#26c6da', 'stroke-width': 3 });
-      if (ruhig) return;
       add('animate', { attributeName: 'stroke-opacity', values: '1;0.15;1', dur: '0.9s', repeatCount: 'indefinite' }, r1);
       add('animate', { attributeName: 'stroke-opacity', values: '0.2;1;0.2', dur: '0.9s', repeatCount: 'indefinite' }, r2);
       // sich ausbreitende Welle
@@ -1402,6 +1399,9 @@ const LUPE_FELD = {"x": 2652, "y": 1380, "w": 212, "h": 235, "bits": "AAAwAAAAAA
   knopf.onclick = () => {
     an = !an; knopf.classList.toggle('on', an); knopf.blur();
     if (an) {
+      // Check up gehört zur Kalligraphie-Ebene: die Schwärze geht aus (und mit ihr חֵילוֹתֶיהָ)
+      if (window.setzeSchwVonHand) setzeSchwVonHand(false);
+      else { const sc = document.getElementById('schwOn'); if (sc && sc.checked) { sc.checked = false; sc.dispatchEvent(new Event('change')); } }
       // Psalmtext und Ebenen zeigen, damit die weißen Buchstaben zu sehen sind
       if (FORM !== 'text') document.getElementById(FORM === 'chel' ? 'formChel' : 'formRuach').click();
       const alle = document.getElementById('alleOn');
@@ -1412,11 +1412,12 @@ const LUPE_FELD = {"x": 2652, "y": 1380, "w": 212, "h": 235, "bits": "AAAwAAAAAA
       map.flyToBounds(L.latLngBounds(p), { padding: [90, 90], maxZoom: 17.5, duration: 1.2 });
     } else ebene.style.display = 'none';
   };
-  // Schwärze an/aus: eingeschaltetes Check up neu zeichnen (ruhig bzw. blinkend)
+  // Schwärze geht an (von Hand oder im Rundgang): Check up schaltet sich ab – es gilt nur auf der Kalligraphie-Ebene
   let warSchwarz = mapEl.classList.contains('schwarz');
   new MutationObserver(() => {
     const ist = mapEl.classList.contains('schwarz');
-    if (ist !== warSchwarz) { warSchwarz = ist; if (an) zeichne(); }
+    if (ist === warSchwarz) return; warSchwarz = ist;
+    if (ist && an) { an = false; knopf.classList.remove('on'); ebene.style.display = 'none'; }
   }).observe(mapEl, { attributes: true, attributeFilter: ['class'] });
 })();
 
