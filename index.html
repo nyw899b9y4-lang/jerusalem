@@ -1542,10 +1542,10 @@ var FERN_Z = 13.75;   // var: wird schon vorher von der Fernsicht gelesen
   document.getElementById('map').classList.toggle('fernsicht', map.getZoom() <= FERN_Z);
 })();
 
-// ---- Purpurnes Quadrat: acht purpurne Punkte (3 × 3 ohne Mitte), Erdschicht. Seit 29.11.2026 am Fundort von Foto IMG_9466
-//      (rote Anemone כַּלָּנִית, 20.2.2022, GPS 32°58′53,89″ N 35°29′30,01″ O, ≈ 724 m; Obergaliläa nördlich von Safed).
-//      Vorher: Porphyrios-Kirche, Gaza (31.5033062 / 34.4620836) ----
-const PORPH = { lat: 32.9816361, lon: 35.4916694, halb: 450, zoom: 12.5 };   // halbe Seitenlänge in m; Höhe wie die Fernsicht der Tore
+// ---- Purpurnes Quadrat: acht purpurne Punkte (3 × 3 ohne Mitte), Erdschicht. Seit 29.11.2026 auf dem Gipfel des Athos
+//      (Ἄθως, 2033 m; 40°09′30″ N 24°19′38″ E nach Wikipedia „Mount Athos“). Frühere Orte: Fundort Foto IMG_9466,
+//      Obergaliläa (32.9816361 / 35.4916694); Porphyrios-Kirche, Gaza (31.5033062 / 34.4620836) ----
+const PORPH = { lat: 40.1583333, lon: 24.3272222, halb: 450, zoom: 12.5 };
 (function () {
   const mLat = 111320, mLon = 111320 * Math.cos(PORPH.lat * Math.PI / 180);
   [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].forEach(([dx, dy]) => {
