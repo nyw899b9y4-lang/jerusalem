@@ -205,12 +205,11 @@
   #map.fernsicht .gate i:hover + span { display: block; }
   .porph i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; background: #9c1f7a; border: 1px solid #000; border-radius: 50%; }
   #nav.gesperrt #navToggle { opacity: .35; pointer-events: none; }
-  /* Blick von Gaza (?blick=porphyrios): Waw- und Resch-Buchstaben zittern wie die Teru'ah (תְּרוּעָה) – nur „translate“, damit die Drehung der Buchstaben bleibt */
-  @keyframes zittern { 0% { translate: 0 0; } 20% { translate: 3px -2px; } 40% { translate: -2px 3px; } 60% { translate: 2.5px 2px; } 80% { translate: -3px -1.5px; } 100% { translate: 0 0; } }
-  body.blickZittern #bst text, body.blickZittern #rbst text { animation: zittern .32s linear infinite; }
-  body.blickZittern #v41 > :not(#bst), body.blickZittern #bst > :not(text), body.blickZittern #resch > :not(#rbst), body.blickZittern #rbst > :not(text) { display: none; }
-  body.blickZittern #bst text:nth-child(3n+1), body.blickZittern #rbst text:nth-child(3n+1) { animation-delay: -.11s; animation-duration: .29s; }
-  body.blickZittern #bst text:nth-child(3n+2), body.blickZittern #rbst text:nth-child(3n+2) { animation-delay: -.22s; animation-duration: .36s; }
+  /* Blick ?blick=porphyrios: Waw- und Resch-Buchstaben vibrieren (schnell, fein, hin und her) – nur „translate“, damit die Drehung der Buchstaben bleibt */
+  @keyframes vibrieren { 0%, 100% { translate: 0 0; } 25% { translate: 1.4px 0.4px; } 75% { translate: -1.4px -0.4px; } }
+  body.blickVibrieren #bst text, body.blickVibrieren #rbst text { animation: vibrieren .08s linear infinite; }
+  body.blickVibrieren #bst text:nth-child(2n), body.blickVibrieren #rbst text:nth-child(2n) { animation-delay: -.04s; animation-duration: .09s; }
+  body.blickVibrieren #v41 > :not(#bst), body.blickVibrieren #bst > :not(text), body.blickVibrieren #resch > :not(#rbst), body.blickVibrieren #rbst > :not(text) { display: none; }
 </style>
 </head>
 <body>
@@ -1563,12 +1562,12 @@ const PORPH = { lat: 32.9816361, lon: 35.4916694, halb: 450, zoom: 12.5 };   // 
   const nav = document.getElementById('nav');
   nav.classList.add('zu', 'gesperrt');
   const t = document.getElementById('navToggle'); t.disabled = true; t.tabIndex = -1; t.title = 'gesperrt';
-  // Jerusalem in diesem Blick: Kalligraphie aus, Schwärze an, nur Waw und Resch (zitternd); Tor-Punkte verdeckt die Schwärze
+  // Jerusalem in diesem Blick: Kalligraphie aus, Schwärze an, nur Waw und Resch (vibrierend); Tor-Punkte verdeckt die Schwärze
   ['polarBtn', 'chetBtn', 'memBtn'].forEach(id => { const b = document.getElementById(id); if (b && b.classList.contains('on')) b.click(); });
   ['v41Btn', 'reschBtn'].forEach(id => { const b = document.getElementById(id); if (b && !b.classList.contains('on')) b.click(); });
   const schw = document.getElementById('schwOn'); if (schw && !schw.checked) { schw.checked = true; schw.dispatchEvent(new Event('change')); }
   const kal = document.getElementById('kalOn'); kal.checked = false; kalStyle();
-  document.body.classList.add('blickZittern');
+  document.body.classList.add('blickVibrieren');
   map.setView([PORPH.lat, PORPH.lon], PORPH.zoom, { animate: false });
   document.getElementById('map').classList.toggle('fernsicht', map.getZoom() <= FERN_Z);
 })();
