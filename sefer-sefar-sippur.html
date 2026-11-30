@@ -135,7 +135,7 @@ else if(it.ring==='fa')it.e.style.opacity=(.18+.32*b).toFixed(3);
 else if(it.ring==='he')it.e.style.opacity=(1-.25*b).toFixed(3);
 if(it.rbBis>t)it.e.style.opacity=1;
 });
-if(run&&motion&&t-last>1.8){spawn(t);last=t;}
+if(run&&motion&&t-last>3.6){spawn(t);last=t;}
 for(let i=stars.length-1;i>=0;i--){
 const st=stars[i],p=(t-st.t0)/st.dur;
 if(p>=1){st.e.remove();stars.splice(i,1);continue;}
@@ -143,9 +143,9 @@ const x=cx+Math.cos(st.a)*p*.98*rx,y=cy+Math.sin(st.a)*p*.98*ry;
 const sc=.06+Math.pow(p,.7);
 const hw=st.bw*sc/2+3,hh=st.bh*sc/2+3;
 let hit=false;
-if(sc>.3)for(const r of rects){if(x+hw>r[0]&&x-hw<r[0]+r[2]&&y+hh>r[1]&&y-hh<r[1]+r[3]){hit=true;r[4].rbBis=t+.6;}}
+if(p>.24)for(const r of rects){if(r[4].ring!=='he'&&x+hw>r[0]&&x-hw<r[0]+r[2]&&y+hh>r[1]&&y-hh<r[1]+r[3]){hit=true;r[4].rbBis=t+.6;}}
 st.f+=((hit?1:.62)-st.f)*.15;
-const env=Math.min(1,p/.1)*Math.min(1,(1-p)/.32);
+const env=Math.max(0,Math.min(1,(p-.24)/.1))*Math.min(1,(1-p)/.32);
 st.e.style.opacity=(env*st.f).toFixed(3);
 st.e.style.transform='translate('+(x-st.bw/2)+'px,'+(y-st.bh/2)+'px) scale('+sc.toFixed(3)+')';
 }
