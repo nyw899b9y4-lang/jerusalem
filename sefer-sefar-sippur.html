@@ -11,8 +11,8 @@
 :root{
 --font-sans:"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
 --font-voice:"Noto Serif","Noto Serif Hebrew","Noto Naskh Arabic",Georgia,serif;
---bg:#0D0D0C;--text-primary:#FFFFFF;--text-secondary:#B4B2A9;--border:#444441;
---cp:#6FD6E2;--ct:#93DB6C;--cc:#EDC35A;color-scheme:dark;
+--bg:#FFFFFF;--text-primary:#1F1E1D;--text-secondary:#5F5E5A;--border:#D3D1C7;
+--cp:#0E8A9A;--ct:#3A9A2C;--cc:#B07D0C;color-scheme:light;
 }
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text-primary);font-family:var(--font-sans)}
 body{display:flex;flex-direction:column;align-items:center;overflow:hidden}
@@ -22,8 +22,8 @@ body{display:flex;flex-direction:column;align-items:center;overflow:hidden}
 #cloud{position:relative;width:680px;height:880px;overflow:hidden}
 #cloud span{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;line-height:1.15;will-change:transform,opacity;cursor:default}
 #cloud small{display:block;font-size:11px;font-family:var(--font-sans);font-style:normal;opacity:.75}
-#cloud .star{font-family:var(--font-voice);font-size:20px;color:#fff;transform-origin:50% 50%;pointer-events:none;opacity:0;z-index:5}
-#cloud .rb{background:linear-gradient(90deg,#ff6b6b,#ffb347,#fff275,#6bff95,#5ec8ff,#a78bff,#ff6bd5,#ff6b6b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:rb 1.1s linear infinite}
+#cloud .star{font-family:var(--font-voice);font-size:20px;color:#1F1E1D;transform-origin:50% 50%;pointer-events:none;opacity:0;z-index:5}
+#cloud .rb{background:linear-gradient(90deg,#e0262b,#f07b12,#d4a800,#1f9e3a,#1a7fd4,#6a3fd1,#c22a9a,#e0262b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:rb 1.1s linear infinite}
 @keyframes rb{to{background-position:200% 0}}
 .p{color:var(--cp)}.t{color:var(--ct)}.c{color:var(--cc)}.m{color:var(--text-secondary)}
 .lg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:13px;color:var(--text-secondary);padding:8px 4px 0}
