@@ -23,7 +23,7 @@ body{display:flex;flex-direction:column;align-items:center;overflow:hidden}
 #cloud span{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;line-height:1.15;will-change:transform,opacity;cursor:default}
 #cloud small{display:block;font-size:11px;font-family:var(--font-sans);font-style:normal;opacity:.75}
 #cloud .star{font-family:var(--font-voice);font-size:20px;color:#1F1E1D;transform-origin:50% 50%;pointer-events:none;opacity:0;z-index:5}
-#cloud .rb{background:linear-gradient(90deg,#e0262b,#f07b12,#d4a800,#1f9e3a,#1a7fd4,#6a3fd1,#c22a9a,#e0262b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:rb 1.1s linear infinite}
+#cloud .rb{background:linear-gradient(90deg,#c98a86,#c9a37a,#b5ab72,#86ad8a,#82a3c2,#9a90bf,#b88aac,#c98a86);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:rb 2.4s linear infinite}
 @keyframes rb{to{background-position:200% 0}}
 .p{color:var(--cp)}.t{color:var(--ct)}.c{color:var(--cc)}.m{color:var(--text-secondary)}
 .lg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:13px;color:var(--text-secondary);padding:8px 4px 0}
@@ -143,7 +143,7 @@ const x=cx+Math.cos(st.a)*p*.98*rx,y=cy+Math.sin(st.a)*p*.98*ry;
 const sc=.06+Math.pow(p,.7);
 const hw=st.bw*sc/2+3,hh=st.bh*sc/2+3;
 let hit=false;
-if(sc>.3)for(const r of rects){if(x+hw>r[0]&&x-hw<r[0]+r[2]&&y+hh>r[1]&&y-hh<r[1]+r[3]){hit=true;r[4].rbBis=t+.9;}}
+if(sc>.3)for(const r of rects){if(x+hw>r[0]&&x-hw<r[0]+r[2]&&y+hh>r[1]&&y-hh<r[1]+r[3]){hit=true;r[4].rbBis=t+.6;}}
 st.f+=((hit?1:.62)-st.f)*.15;
 const env=Math.min(1,p/.1)*Math.min(1,(1-p)/.32);
 st.e.style.opacity=(env*st.f).toFixed(3);
