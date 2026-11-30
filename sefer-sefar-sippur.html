@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סֵפֶר · סְפָר · סִפּוּר – sefer, sefar, sippur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital@0;1&family=Noto+Serif+Hebrew&family=Noto+Naskh+Arabic&family=Noto+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+--font-sans:"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+--font-voice:"Noto Serif","Noto Serif Hebrew","Noto Naskh Arabic",Georgia,serif;
+--bg:#FAF9F5;--text-primary:#1F1E1D;--text-secondary:#5F5E5A;--border:#D3D1C7;
+--cp:#0E8A9A;--ct:#3A9A2C;--cc:#B07D0C;
+}
+@media (prefers-color-scheme: dark){:root{
+--bg:#1F1E1D;--text-primary:#F5F4EF;--text-secondary:#B4B2A9;--border:#444441;
+--cp:#6FD6E2;--ct:#93DB6C;--cc:#EDC35A;}}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text-primary);font-family:var(--font-sans)}
+body{display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#wrap{position:relative;overflow:hidden;width:0;height:0}
+#stage{position:absolute;left:0;top:0;width:680px;transform-origin:0 0}
+#cloud{position:relative;width:680px;height:880px;overflow:hidden}
+#cloud span{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;line-height:1.15;will-change:transform,opacity;cursor:default}
+#cloud small{display:block;font-size:11px;font-family:var(--font-sans);font-style:normal;opacity:.75}
+#cloud .star{font-family:var(--font-voice);font-size:20px;color:var(--text-primary);transform-origin:50% 50%;pointer-events:none;opacity:0}
+.p{color:var(--cp)}.t{color:var(--ct)}.c{color:var(--cc)}.m{color:var(--text-secondary)}
+.lg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:13px;color:var(--text-secondary);padding:8px 4px 0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:currentColor}
+button{font:inherit;color:var(--text-primary);background:transparent;border:1px solid var(--border);border-radius:8px;padding:4px 12px;cursor:pointer}
+a{color:var(--text-secondary)}
+</style>
+</head>
+<body>
+<h1 class="sr-only">Atmende Bedeutungswolke zu sefer, sefar und sippur (Wurzel ס־פ־ר) mit Übersetzungen auf Deutsch, Englisch, Griechisch, Latein, Russisch, Arabisch und Persisch; aus der Mitte fliegen hebräische Wörter als Sternschnuppen nach außen.</h1>
+<div id="wrap"><div id="stage">
+<div id="cloud"></div>
+<div class="lg">
+<span class="p"><span class="dot"></span>sefer · Buch</span>
+<span class="t"><span class="dot"></span>sefar · Zahl</span>
+<span class="c"><span class="dot"></span>sippur · Erzählung</span>
+<span>innen → außen: Hebräisch · Deutsch · Englisch · Griechisch · Latein · Russisch / Arabisch · Persisch</span>
+<span>Sefer Jezira 1,1 · <a href="./">Jerusalem – Oben und Unten</a></span>
+<button id="pp" style="margin-left:auto">Pause</button>
+</div>
+</div></div>
+<script>
+const S={p:-90,t:30,c:150};
+const R={de:.29,en:.40,el:.50,la:.58,ru:.69,ar:.69,fa:.86};
+const ST={
+de:'font-size:16px;font-weight:500',
+en:'font-size:15px',
+el:'font-size:16px;font-family:var(--font-voice)',
+la:'font-size:14px;font-family:var(--font-voice);font-style:italic;opacity:.7',
+ru:'font-size:20px;font-family:var(--font-voice);font-style:italic',
+ar:'font-size:24px;font-family:var(--font-voice)',
+fa:'font-size:17px;font-family:var(--font-voice);letter-spacing:.04em'
+};
+const W=[
+['p','de','Buch'],['p','de','Schrift'],['p','de','Urkunde'],['p','de','Schriftrolle'],['p','de','Brief'],
+['p','en','book'],['p','en','scroll'],['p','en','record'],
+['p','el','βιβλίον'],['p','el','γραφή'],['p','la','liber'],
+['p','ru','книга'],['p','ar','كِتَاب','kitāb'],['p','ru','свиток'],['p','ar','سِفْر','sifr'],['p','ru','летопись'],['p','ar','صَحِيفَة','ṣaḥīfa'],['p','ru','писание'],['p','ar','سِجِلّ','sijill'],
+['p','fa','کتاب','ketâb'],['p','fa','دفتر','daftar'],['p','fa','نامه','nâme'],['p','fa','نوشته','nevešte'],
+['t','de','Zahl'],['t','de','zählen'],['t','de','Maß'],['t','de','Ziffer'],['t','de','Grenze'],
+['t','en','number'],['t','en','count'],['t','en','tally'],
+['t','el','ἀριθμός'],['t','el','μέτρον'],['t','la','numerus'],
+['t','ru','число'],['t','ar','عَدَد','ʿadad'],['t','ru','счёт'],['t','ar','حِسَاب','ḥisāb'],['t','ru','исчисление'],['t','ar','رَقْم','raqm'],['t','ru','мера'],['t','ar','إِحْصَاء','iḥṣāʾ'],
+['t','fa','شمار','šomâr'],['t','fa','شماره','šomâre'],['t','fa','اندازه','andâze'],['t','fa','رقم','raqam'],
+['c','de','Erzählung'],['c','de','erzählen'],['c','de','Mitteilung'],['c','de','Kunde'],['c','de','Bericht'],
+['c','en','tale'],['c','en','tell'],['c','en','story'],
+['c','el','διήγησις'],['c','el','λόγος'],['c','la','narratio'],
+['c','ru','рассказ'],['c','ar','حِكَايَة','ḥikāya'],['c','ru','повесть'],['c','ar','قِصَّة','qiṣṣa'],['c','ru','сказание'],['c','ar','رِوَايَة','riwāya'],['c','ru','весть'],['c','ar','خَبَر','khabar'],
+['c','fa','داستان','dâstân'],['c','fa','سخن','soxan'],['c','fa','افسانه','afsâne'],['c','fa','روایت','revâyat']
+];
+const STAR={
+p:['אוֹת','כְּתָב','מְגִלָּה','תּוֹרָה','דְּיוֹ','קוּלְמוֹס','סוֹפֵר','לוּחַ'],
+t:['מִסְפָּר','מִנְיָן','סְפִירָה','מִדָּה','אֶחָד','עֶשֶׂר','גְּבוּל','חֶשְׁבּוֹן'],
+c:['דִּבּוּר','מַעֲשֶׂה','הַגָּדָה','קוֹל','שְׁמוּעָה','עֵדוּת','לְסַפֵּר','אֹמֶר']
+};
+const C=[['p','סֵפֶר','sefer [ˈse.feʁ]'],['t','סְפָר','sefar [səˈfaʁ]'],['c','סִפּוּר','sippur [si.ˈpuʁ]']];
+const box=document.getElementById('cloud'),stage=document.getElementById('stage'),wrap=document.getElementById('wrap');
+function fit(){
+const de=document.documentElement,h=stage.offsetHeight,k=Math.min(de.clientWidth/680,de.clientHeight/h,1.6);
+stage.style.transform='scale('+k+')';wrap.style.width=680*k+'px';wrap.style.height=h*k+'px';
+}
+const items=[];
+function mk(cls,html,style){const e=document.createElement('span');e.className=cls;e.innerHTML=html;e.style.cssText+=style;box.appendChild(e);return e;}
+items.push({e:mk('m','ס־פ־ר<small>Wurzel s-p-r</small>','font-size:20px;font-family:var(--font-voice)'),a:0,r:0,ring:'he'});
+C.forEach(([m,h,ph])=>items.push({e:mk(m,h+'<small>'+ph+'</small>','font-size:34px;font-family:var(--font-voice)'),a:S[m],r:.15,ring:'he'}));
+const groups={};
+W.forEach(w=>{const k=w[0]+w[1];(groups[k]=groups[k]||[]).push(w)});
+Object.values(groups).forEach(g=>g.forEach((w,i)=>{
+const [m,l,txt,tr]=w;const span=(l==='ru'||l==='ar')?112:(l==='fa'?118:100);
+const off=(l==='ar')?span/(g.length*2):(l==='fa'?span/(g.length*4):0);
+const a=S[m]-span/2+(i+.5)*span/g.length+off;
+items.push({e:mk(m,tr?txt+'<small>'+tr+'</small>':txt,ST[l]),a:a,r:R[l],ring:l});
+}));
+const SMIN=.86;let Wd,H,cx,cy,rx,ry;
+function place(){
+Wd=box.clientWidth;H=box.clientHeight;cx=Wd/2;cy=H/2;rx=Wd/2-20;ry=H/2-24;
+const placed=[];
+items.forEach(it=>{it.w=it.e.offsetWidth;it.h=it.e.offsetHeight});
+const ok=(it,dx,dy)=>{
+const x=cx+dx*SMIN,y=cy+dy*SMIN;
+for(const q of placed){const qx=cx+q.dx*SMIN,qy=cy+q.dy*SMIN;
+if(Math.abs(x-qx)<(it.w+q.w)/2+8&&Math.abs(y-qy)<(it.h+q.h)/2+6)return false;}
+const X=cx+dx,Y=cy+dy;
+return X-it.w/2>=4&&X+it.w/2<=Wd-4&&Y-it.h/2>=4&&Y+it.h/2<=H-4;
+};
+items.forEach(it=>{
+let done=false;
+for(let dr=0;dr<=.34&&!done;dr+=.02){
+for(const da of [0,4,-4,8,-8,12,-12,16,-16,22,-22,28,-28,34,-34]){
+const a=(it.a+da)*Math.PI/180,r=it.r+dr;
+const dx=Math.cos(a)*r*rx,dy=Math.sin(a)*r*ry;
+if(ok(it,dx,dy)){it.dx=dx;it.dy=dy;done=true;break;}
+}}
+if(!done){const a=it.a*Math.PI/180;it.dx=Math.cos(a)*it.r*rx;it.dy=Math.sin(a)*it.r*ry;it.miss=1;}
+placed.push(it);
+});
+}
+const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let run=motion,t0=performance.now(),tp=0,last=-9;
+const stars=[];
+function spawn(t){
+const keys=['p','t','c'],m=keys[Math.floor(Math.random()*3)],L=STAR[m];
+const e=document.createElement('span');e.className='star';e.textContent=L[Math.floor(Math.random()*L.length)];box.appendChild(e);
+stars.push({e,bw:e.offsetWidth,bh:e.offsetHeight,a:(S[m]+Math.random()*36-18)*Math.PI/180,t0:t,dur:12+Math.random()*4,f:0});
+}
+function frame(now){
+const t=run?(now-t0)/1000:tp;tp=t;
+const b=.5-.5*Math.cos(2*Math.PI*t/9);
+const s=SMIN+(1-SMIN)*b;
+const rects=[];
+items.forEach(it=>{
+const x=cx+it.dx*s-it.w/2,y=cy+it.dy*s-it.h/2;
+rects.push([x,y,it.w,it.h]);
+it.e.style.transform='translate('+x+'px,'+y+'px)';
+if(it.ring==='ru'||it.ring==='ar')it.e.style.opacity=(.55+.45*b).toFixed(3);
+else if(it.ring==='fa')it.e.style.opacity=(.18+.32*b).toFixed(3);
+else if(it.ring==='he')it.e.style.opacity=(1-.25*b).toFixed(3);
+});
+if(run&&motion&&t-last>1.8){spawn(t);last=t;}
+for(let i=stars.length-1;i>=0;i--){
+const st=stars[i],p=(t-st.t0)/st.dur;
+if(p>=1){st.e.remove();stars.splice(i,1);continue;}
+const x=cx+Math.cos(st.a)*p*.98*rx,y=cy+Math.sin(st.a)*p*.98*ry;
+const sc=.06+Math.pow(p,.7);
+const hw=st.bw*sc/2+3,hh=st.bh*sc/2+3;
+let hit=false;
+for(const r of rects){if(x+hw>r[0]&&x-hw<r[0]+r[2]&&y+hh>r[1]&&y-hh<r[1]+r[3]){hit=true;break;}}
+if(run)st.f+=((hit?0:1)-st.f)*.15;
+const env=Math.min(1,p/.1)*Math.min(1,(1-p)/.32);
+st.e.style.opacity=(.45*env*st.f).toFixed(3);
+st.e.style.transform='translate('+(x-st.bw/2)+'px,'+(y-st.bh/2)+'px) scale('+sc.toFixed(3)+')';
+}
+requestAnimationFrame(frame);
+}
+document.getElementById('pp').onclick=function(){
+if(run){run=false;this.textContent='Weiter';}else{t0=performance.now()-tp*1000;run=true;this.textContent='Pause';}
+};
+if(!run)document.getElementById('pp').textContent='Weiter';
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{place();fit();requestAnimationFrame(frame);});
+addEventListener('resize',fit);
+</script>
+</body>
+</html>
