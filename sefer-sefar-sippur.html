@@ -18,9 +18,9 @@
 --bg:#1F1E1D;--text-primary:#F5F4EF;--text-secondary:#B4B2A9;--border:#444441;
 --cp:#6FD6E2;--ct:#93DB6C;--cc:#EDC35A;}}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text-primary);font-family:var(--font-sans)}
-body{display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+body{display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-#wrap{position:relative;overflow:hidden;width:0;height:0}
+#wrap{position:relative;margin-top:auto;margin-bottom:auto;overflow:hidden;width:0;height:0}
 #stage{position:absolute;left:0;top:0;width:680px;transform-origin:0 0}
 #cloud{position:relative;width:680px;height:880px;overflow:hidden}
 #cloud span{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;line-height:1.15;will-change:transform,opacity;cursor:default}
@@ -37,14 +37,6 @@ a{color:var(--text-secondary)}
 <h1 class="sr-only">Atmende Bedeutungswolke zu sefer, sefar und sippur (Wurzel ס־פ־ר) mit Übersetzungen auf Deutsch, Englisch, Griechisch, Latein, Russisch, Arabisch und Persisch; aus der Mitte fliegen hebräische Wörter als Sternschnuppen nach außen.</h1>
 <div id="wrap"><div id="stage">
 <div id="cloud"></div>
-<div class="lg">
-<span class="p"><span class="dot"></span>sefer · Buch</span>
-<span class="t"><span class="dot"></span>sefar · Zahl</span>
-<span class="c"><span class="dot"></span>sippur · Erzählung</span>
-<span>innen → außen: Hebräisch · Deutsch · Englisch · Griechisch · Latein · Russisch / Arabisch · Persisch</span>
-<span>Sefer Jezira 1,1 · <a href="./">Jerusalem – Oben und Unten</a></span>
-<button id="pp" style="margin-left:auto">Pause</button>
-</div>
 </div></div>
 <script>
 const S={p:-90,t:30,c:150};
@@ -159,10 +151,9 @@ st.e.style.transform='translate('+(x-st.bw/2)+'px,'+(y-st.bh/2)+'px) scale('+sc.
 }
 requestAnimationFrame(frame);
 }
-document.getElementById('pp').onclick=function(){
-if(run){run=false;this.textContent='Weiter';}else{t0=performance.now()-tp*1000;run=true;this.textContent='Pause';}
+box.onclick=function(){
+if(run){run=false;}else if(motion){t0=performance.now()-tp*1000;run=true;}
 };
-if(!run)document.getElementById('pp').textContent='Weiter';
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{place();fit();requestAnimationFrame(frame);});
 addEventListener('resize',fit);
 </script>
