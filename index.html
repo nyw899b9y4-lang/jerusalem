@@ -1554,14 +1554,17 @@ const PORPH = { lat: 40.1583333, lon: 24.3272222, halb: 450, zoom: 12.5 };
   });
 })();
 
-// ---- Start über Links: ?blick=sammelpunkt (Besucher am Sammelpunkt abholen) · ?blick=porphyrios (oder ?blick=gaza): Blick auf das purpurne Quadrat (PORPH), Menü eingeklappt und gesperrt ----
+// ---- Start über Links: ?blick=sammelpunkt (Besucher abholen: nur Weiß) · ?blick=porphyrios (oder ?blick=gaza): Blick auf das purpurne Quadrat (PORPH), Menü eingeklappt und gesperrt ----
 (function () {
   let blick = '';
   try { blick = (new URLSearchParams(location.search).get('blick') || '').toLowerCase(); } catch (e) {}
-  // ?blick=sammelpunkt (auch ?blick=abholen): Besucher abholen – kurz das Startbild, dann Flug zum Sammelpunkt
-  // (wie der Knopf חֵלְוָתֵיהּ: nur Erde, Kalligraphie und Buchstaben aus, Angabe unter den Knöpfen); Menü bleibt offen
+  // ?blick=sammelpunkt (auch ?blick=abholen): Besucher abholen – einfach nur Weiß (ganzer Bildschirm, kein Menü, keine Karte)
   if (blick === 'sammelpunkt' || blick === 'abholen') {
-    setTimeout(() => { const sp = document.getElementById('formChelwa'); if (sp && !sp.classList.contains('on')) sp.click(); }, 900);
+    const w = document.createElement('div');
+    w.id = 'nurWeiss';
+    w.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:100000;';
+    document.body.appendChild(w);
+    document.documentElement.style.background = '#fff';
     return;
   }
   if (blick !== 'porphyrios' && blick !== 'gaza') return;
