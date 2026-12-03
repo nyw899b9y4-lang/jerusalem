@@ -1554,10 +1554,16 @@ const PORPH = { lat: 40.1583333, lon: 24.3272222, halb: 450, zoom: 12.5 };
   });
 })();
 
-// ---- Start über den Link ?blick=porphyrios (oder ?blick=gaza): Blick auf das purpurne Quadrat (PORPH), Menü eingeklappt und gesperrt ----
+// ---- Start über Links: ?blick=sammelpunkt (Besucher am Sammelpunkt abholen) · ?blick=porphyrios (oder ?blick=gaza): Blick auf das purpurne Quadrat (PORPH), Menü eingeklappt und gesperrt ----
 (function () {
   let blick = '';
   try { blick = (new URLSearchParams(location.search).get('blick') || '').toLowerCase(); } catch (e) {}
+  // ?blick=sammelpunkt (auch ?blick=abholen): Besucher abholen – kurz das Startbild, dann Flug zum Sammelpunkt
+  // (wie der Knopf חֵלְוָתֵיהּ: nur Erde, Kalligraphie und Buchstaben aus, Angabe unter den Knöpfen); Menü bleibt offen
+  if (blick === 'sammelpunkt' || blick === 'abholen') {
+    setTimeout(() => { const sp = document.getElementById('formChelwa'); if (sp && !sp.classList.contains('on')) sp.click(); }, 900);
+    return;
+  }
   if (blick !== 'porphyrios' && blick !== 'gaza') return;
   const nav = document.getElementById('nav');
   nav.classList.add('zu', 'gesperrt');
