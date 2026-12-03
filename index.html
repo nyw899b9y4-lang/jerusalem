@@ -1558,11 +1558,17 @@ const PORPH = { lat: 40.1583333, lon: 24.3272222, halb: 450, zoom: 12.5 };
 (function () {
   let blick = '';
   try { blick = (new URLSearchParams(location.search).get('blick') || '').toLowerCase(); } catch (e) {}
-  // ?blick=sammelpunkt (auch ?blick=abholen): Besucher abholen – einfach nur Weiß (ganzer Bildschirm, kein Menü, keine Karte)
+  // ?blick=sammelpunkt (auch ?blick=abholen): Besucher abholen – Weiß (ganzer Bildschirm, kein Menü, keine Karte) mit Ezechiels Rolle darauf
   if (blick === 'sammelpunkt' || blick === 'abholen') {
     const w = document.createElement('div');
     w.id = 'nurWeiss';
     w.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:100000;';
+    // darauf: Ezechiels Rolle (Unterseite ezechiels-rolle.html); ihre Fahne führt zur Unterseite targum-ez37.html
+    const f = document.createElement('iframe');
+    f.src = 'ezechiels-rolle.html';
+    f.title = 'Ezechiels Rolle';
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;';
+    w.appendChild(f);
     document.body.appendChild(w);
     document.documentElement.style.background = '#fff';
     return;
