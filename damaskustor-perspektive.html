@@ -231,7 +231,7 @@ function kameraSetzen() {
   const el = $('karte'), W = el.clientWidth || 1, H = el.clientHeight || 1;
   const vfov = 2*Math.atan(Math.tan(P.fov*K/2)*H/W)/K;
   map.setVerticalFieldOfView(vfov);
-  try { map.jumpTo(map.calculateCameraOptionsFromCameraLngLatAltRotation([c.lon, c.lat], kamGrund + P.hoehe, P.blick, 90 - P.neig)); }
+  try { map.jumpTo(map.calculateCameraOptionsFromCameraLngLatAltRotation([c.lon, c.lat], kamGrund + P.hoehe, P.blick, 90 - P.neig, 0)); }   // roll ausdrücklich 0: ohne Angabe wird die Kamera ungültig
   catch (e) { console.warn('Kamera noch nicht gesetzt:', e.message); }
 }
 function miniSetzen() {
@@ -304,27 +304,31 @@ function sollMarken(ctx, W, H, s, nurWichtig, frei = []) {
     const zeilen = [o.de, o.he, o.tr + ' · ' + (p.m/1000).toFixed(2).replace('.',',') + ' km'];
     const m = schildMass(ctx, zeilen, s);
     let wahl = null;
-    outer: for (let stufe = 0; stufe < 14; stufe++) {
-      for (const dx of [0, -0.6, 0.6, -1.1, 1.1]) {
-        const cx = p.x + dx*m.w, unten = p.y - (34 + stufe*26)*s;
-        const r = { x: cx - m.w/2, y: unten - m.h, w: m.w, h: m.h };
-        if (r.y < 34*s || r.x < 2 || r.x + r.w > W - 2) continue;
-        if (ueberlappt(r, belegt) || ueberlappt(r, punkte) || ueberlappt(r, frei)) continue;
-        wahl = { cx, unten, r }; break outer;
-      }
+    // Kandidaten: über dem Punkt in Stufen, auch seitlich; danach unter dem Punkt
+    const kand = [];
+    for (let stufe = 0; stufe < 12; stufe++) for (const dx of [0, -0.55, 0.55, -1.05, 1.05])
+      kand.push({ cx: p.x + dx*m.w, unten: p.y - (30 + stufe*22)*s });
+    for (let stufe = 0; stufe < 12; stufe++) for (const dx of [0, -0.55, 0.55, -1.05, 1.05])
+      kand.push({ cx: p.x + dx*m.w, unten: p.y + (30 + stufe*22)*s + m.h });
+    const titel = { x:0, y:0, w:200*s, h:30*s };
+    for (const k of kand) {
+      const r = { x: k.cx - m.w/2, y: k.unten - m.h, w: m.w, h: m.h };
+      if (r.y < 4 || r.y + r.h > H - 30*s || r.x < 2 || r.x + r.w > W - 2) continue;
+      if (ueberlappt(r, belegt) || ueberlappt(r, punkte) || ueberlappt(r, frei) || ueberlappt(r, [titel])) continue;
+      wahl = { ...k, r }; break;
     }
-    if (!wahl) { const cx = Math.min(Math.max(p.x, m.w/2+2), W-m.w/2-2), unten = Math.max(34*s + m.h, p.y - 34*s);
-      wahl = { cx, unten, r:{ x:cx-m.w/2, y:unten-m.h, w:m.w, h:m.h } }; }
+    if (!wahl) continue;   // kein freier Platz: Ort nur als Punkt
     belegt.push(wahl.r);
     plan.push({ o, p, farbe, zeilen, wahl });
   }
   // Linien zuerst – die Schildchen liegen darüber, so läuft keine Linie durch Buchstaben
   for (const e of plan) {
     const r = e.wahl.r, lx = Math.min(Math.max(e.p.x, r.x + 6*s), r.x + r.w - 6*s);
-    linie(ctx, e.p.x, e.p.y - 7*s, lx, r.y + r.h, e.farbe, s);
+    const unter = r.y > e.p.y;
+    linie(ctx, e.p.x, e.p.y + (unter ? 7 : -7)*s, lx, unter ? r.y : r.y + r.h, e.farbe, s);
   }
   for (const e of plan) schild(ctx, e.wahl.cx, e.wahl.unten, e.zeilen, e.farbe, s);
-  for (const e of plan) marke(ctx, e.p.x, e.p.y, e.farbe, s, false);
+  for (const e of liste) marke(ctx, e.p.x, e.p.y, e.o.wichtig ? '#c0392b' : '#7d2a20', s, false);
   return liste;
 }
 
