@@ -119,8 +119,9 @@ const IST = {
   horizont: 452
 };
 // ---- Schätzung aus der Analyse ----
-// Ausgleichsrechnung: Felsendom, Torbogen und Horizont im Foto, Bildwinkel 70° angenommen (Restfehler ≈ 2–5 px)
-const START = { abst:30, seite:330.6, hoehe:25, blick:156, neig:15.4, fov:70 };
+// Ausgleichsrechnung (8.12., 2. Runde): Felsendom (Lage + Breite 69 px = Kuppel 20,4 m), Torbogen (Lage + lichte Weite 140 px ≈ 4,5 m);
+// Bildwinkel jetzt mitgeschätzt statt angenommen. Ergebnis 31,78212 N / 35,23005 O, ≈ 785 m ü. M., Streubereich 60–77 m vom Tor.
+const START = { abst:69, seite:322, hoehe:27, blick:143.9, neig:8.0, fov:35.0 };
 
 const $ = id => document.getElementById(id);
 const K = Math.PI / 180, R_ERDE = 6371008.8;
