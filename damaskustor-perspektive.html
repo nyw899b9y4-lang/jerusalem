@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Damaskustor – Kamerastandort und reale Perspektive</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,600;1,400&family=Noto+Serif+Hebrew:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f4f1ea; --ink:#1d1b18; --mut:#6c665c; --gold:#c8961e; --rot:#c0392b; --blau:#1f6fb2; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 "Noto Sans", system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 18px 6px; }
+  h1 { font-size:19px; margin:0 0 4px; font-weight:600; }
+  header p { margin:0; color:var(--mut); font-size:13.5px; max-width:70em; }
+  .he { font-family:"Noto Serif Hebrew", serif; direction:rtl; unicode-bidi:isolate; }
+  .bild { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:10px 18px; }
+  @media (max-width:900px){ .bild { grid-template-columns:1fr; } }
+  .feld { position:relative; background:#ddd6c8; border-radius:6px; overflow:hidden; aspect-ratio: var(--ar, 1386/1446); }
+  .feld > .titel { position:absolute; left:8px; top:8px; z-index:5; background:rgba(255,255,255,.88); padding:2px 8px; border-radius:4px; font-size:12.5px; font-weight:600; }
+  #foto, #fotoLeer { position:absolute; inset:0; width:100%; height:100%; }
+  #foto { object-fit:fill; display:none; }
+  #fotoLeer { display:flex; align-items:center; justify-content:center; text-align:center; color:var(--mut); padding:30px; border:2px dashed #b9b0a0; border-radius:6px; }
+  #fotoLeer label { color:var(--blau); text-decoration:underline; }
+  #karte { position:absolute; inset:0; }
+  canvas.ueber { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
+  #ueberFoto { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; z-index:3; opacity:0; display:none; }
+  .regler { display:grid; grid-template-columns: minmax(280px, 1fr) minmax(260px, 380px); gap:14px; padding:4px 18px 18px; }
+  @media (max-width:900px){ .regler { grid-template-columns:1fr; } }
+  .zeilen { display:grid; grid-template-columns: 11.5em 1fr 5.5em; gap:6px 10px; align-items:center; font-size:13.5px; }
+  .zeilen input[type=range] { width:100%; }
+  .zeilen output { font-variant-numeric: tabular-nums; text-align:right; }
+  .knoepfe { grid-column:1/-1; display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  button { font:inherit; font-size:13.5px; padding:5px 12px; border:1px solid #9d9483; background:#fff; border-radius:5px; cursor:pointer; }
+  button:hover { background:#f0ebe0; }
+  #mini { height:260px; border-radius:6px; overflow:hidden; }
+  .info { font-size:12.5px; color:var(--mut); margin-top:6px; }
+  .kamPunkt { width:18px; height:18px; border-radius:50%; background:#e74c3c; border:3px solid #fff; box-shadow:0 0 0 1px #0005; cursor:grab; }
+  footer { padding:0 18px 22px; font-size:12px; color:var(--mut); }
+  footer a { color:var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Damaskustor <span class="he">שַׁעַר שְׁכֶם</span> <i>Schaʿar Sch'chem</i> – Kamerastandort und reale Perspektive</h1>
+  <p>Links das Foto (wird nur lokal in deinem Browser geöffnet, nicht hochgeladen) mit der Analyse; rechts dieselbe Kamera, aus echten Geodaten gerechnet: Satellitenbild, Geländemodell, Gebäude in 3D. Rote Marken = wo die Orte von diesem Standort aus <b>wirklich</b> liegen; goldene Marken = wo das Foto sie zeigt.</p>
+</header>
+
+<section class="bild">
+  <div class="feld" id="fotoFeld">
+    <span class="titel">Foto · Analyse</span>
+    <div id="fotoLeer"><div>Foto hierher ziehen<br>oder <label for="datei">Datei wählen</label><input id="datei" type="file" accept="image/*" hidden><br><small>Die Analyse-Marken sind für das Bild „Damaskustor mit Felsendom“ (1386 × 1446) eingemessen.</small></div></div>
+    <img id="foto" alt="Eigenes Foto">
+    <canvas class="ueber" id="cvFoto"></canvas>
+  </div>
+  <div class="feld" id="karteFeld">
+    <span class="titel">Rekonstruktion aus Geodaten</span>
+    <div id="karte"></div>
+    <img id="ueberFoto" alt="">
+    <canvas class="ueber" id="cvKarte"></canvas>
+  </div>
+</section>
+
+<p class="info" style="padding:0 18px;margin:0">○ gold = Lage im Foto (eigene Messung) · ● rot = reale Lage von diesem Kamerastandort · Strichlinie gold = Horizont im Foto, rot = Horizont der Kamera · weiße Punktlinie = Bildmitte.</p>
+<section class="regler">
+  <div class="zeilen">
+    <label for="rAbst">Abstand vom Tor</label><input id="rAbst" type="range" min="10" max="400" step="1"><output id="oAbst"></output>
+    <label for="rSeite">Seitlich (Peilung vom Tor)</label><input id="rSeite" type="range" min="280" max="380" step="0.5"><output id="oSeite"></output>
+    <label for="rHoehe">Höhe über Grund</label><input id="rHoehe" type="range" min="2" max="200" step="1"><output id="oHoehe"></output>
+    <label for="rBlick">Blickrichtung</label><input id="rBlick" type="range" min="100" max="200" step="0.25"><output id="oBlick"></output>
+    <label for="rNeig">Neigung nach unten</label><input id="rNeig" type="range" min="-5" max="60" step="0.25"><output id="oNeig"></output>
+    <label for="rFov">Bildwinkel waagrecht</label><input id="rFov" type="range" min="20" max="110" step="0.5"><output id="oFov"></output>
+    <label for="rDeck">Foto über Rekonstruktion</label><input id="rDeck" type="range" min="0" max="1" step="0.05" value="0"><output id="oDeck"></output>
+    <div class="knoepfe">
+      <button id="bStart">Schätzung aus der Analyse</button>
+      <button id="bMarken">Marken ein/aus</button>
+      <button id="bGeb">Gebäude 3D ein/aus</button>
+      <button id="bSpeichern">Als Bild speichern</button>
+      <button id="bLink">Link mit dieser Kamera kopieren</button>
+    </div>
+  </div>
+  <div>
+    <div id="mini"></div>
+    <div class="info" id="info"></div>
+  </div>
+</section>
+
+<footer>
+  Bilder © Esri, Maxar, Earthstar Geographics · Gelände: Mapzen/AWS Terrain Tiles (SRTM u. a.) · Gebäude: © OpenStreetMap-Mitwirkende über OpenFreeMap · Darstellung: MapLibre GL JS.
+  Ortskoordinaten: Damaskustor nach Wikipedia (31,781639 N / 35,2305 O), übrige Orte gerundet, Höhen der Bauten Näherungswerte.
+  · <a href="./">zurück zu Jerusalem – Oben und Unten</a>
+</footer>
+
+<script>
+'use strict';
+// ---- Orte (lat, lon, Höhe des Zielpunkts über Grund in m) ----
+const TOR = { lat: 31.781639, lon: 35.2305 };
+const ORTE = [
+  { de:'Damaskustor',      he:'שַׁעַר שְׁכֶם',            tr:'Schaʿar Sch’chem',     lat:31.781639, lon:35.2305,   h:12 },
+  { de:'Felsendom',        he:'כִּפַּת הַסֶּלַע',          tr:'Kippat ha-Selaʿ',           lat:31.778056, lon:35.235278, h:35, wichtig:true },
+  { de:'Al-Aqsa-Moschee',  he:'מִסְגַּד אַל־אַקְצָא',       tr:'Misgad al-Aqsa',            lat:31.776111, lon:35.235556, h:17 },
+  { de:'Grabeskirche',     he:'כְּנֵסִיַּת הַקֶּבֶר',       tr:'Knesijat ha-Kever',         lat:31.778444, lon:35.229750, h:35 },
+  { de:'Erlöserkirche',    he:'כְּנֵסִיַּת הַגּוֹאֵל',      tr:'Knesijat ha-Go’el',    lat:31.777900, lon:35.230400, h:48 },
+  { de:'Hurva-Synagoge',   he:'בֵּית הַכְּנֶסֶת הַחֻרְבָּה', tr:'Bejt ha-Knesset ha-Churva', lat:31.775000, lon:35.231300, h:24 },
+  { de:'Ölberg (Himmelfahrtsturm)', he:'הַר הַזֵּיתִים',   tr:'Har ha-Sejtim',             lat:31.779200, lon:35.244800, h:64 },
+  { de:'Augusta Victoria', he:'אוֹגוּסְטָה וִיקְטוֹרְיָה',  tr:'Ogusta Viktorja',           lat:31.785800, lon:35.245000, h:50 },
+  { de:'Dormitio',         he:'כְּנֵסִיַּת הַדּוֹרְמִיצְיוֹן', tr:'Knesijat ha-Dormizion',  lat:31.772000, lon:35.228900, h:45 },
+  { de:'Armon ha-Naziv',   he:'אַרְמוֹן הַנְּצִיב',        tr:'Armon ha-Naziv',            lat:31.757600, lon:35.233700, h:0 },
+  { de:'Herodestor',       he:'שַׁעַר הַפְּרָחִים',        tr:'Schaʿar ha-Prachim',        lat:31.783000, lon:35.233750, h:12 },
+  { de:'Neues Tor',        he:'הַשַּׁעַר הֶחָדָשׁ',         tr:'ha-Schaʿar he-Chadasch',    lat:31.779310, lon:35.226280, h:12 }
+];
+// ---- Ist: was das Foto zeigt (Pixel im Bild 1386 × 1446, eigene Messung) ----
+const FOTO_W = 1386, FOTO_H = 1446;
+const IST = {
+  dom:      { x:243, y:448, text:'Felsendom im Foto' },
+  bogen:    { x:612, y:1068, text:'Torbogen im Foto' },
+  horizont: 452
+};
+// ---- Schätzung aus der Analyse ----
+const START = { abst:45, seite:333, hoehe:34, blick:157.8, neig:15.3, fov:70 };
+
+const $ = id => document.getElementById(id);
+const K = Math.PI / 180, R_ERDE = 6371008.8;
+const P = Object.assign({}, START);
+const q = new URLSearchParams(location.search);
+for (const k of Object.keys(P)) if (q.has(k) && isFinite(+q.get(k))) P[k] = +q.get(k);
+
+function ziel(lat, lon, peil, m) {         // Punkt in Peilung/Abstand (eben genähert)
+  const dn = Math.cos(peil*K)*m, de = Math.sin(peil*K)*m;
+  return { lat: lat + dn/(R_ERDE*K), lon: lon + de/(R_ERDE*K*Math.cos(lat*K)) };
+}
+function kamPos() { return ziel(TOR.lat, TOR.lon, P.seite, P.abst); }
+
+// ---- Karten ----
+const STIL = {
+  version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: {
+    sat: { type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:19, attribution:'Bilder © Esri, Maxar, Earthstar Geographics' },
+    dem: { type:'raster-dem', tiles:['https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png'], tileSize:256, maxzoom:15, encoding:'terrarium' },
+    omt: { type:'vector', url:'https://tiles.openfreemap.org/planet' }
+  },
+  sky: { 'sky-color':'#bfcbd8', 'horizon-color':'#e9e4da', 'fog-color':'#e3ddd2', 'sky-horizon-blend':0.6, 'horizon-fog-blend':0.7, 'fog-ground-blend':0.85, 'atmosphere-blend':0 },
+  terrain: { source:'dem', exaggeration:1 },
+  layers: [
+    { id:'sat', type:'raster', source:'sat' },
+    { id:'geb', type:'fill-extrusion', source:'omt', 'source-layer':'building', minzoom:13,
+      paint: { 'fill-extrusion-color':'#d6c7a6',
+               'fill-extrusion-height':['coalesce',['get','render_height'],7],
+               'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
+               'fill-extrusion-opacity':0.92 } }
+  ]
+};
+const map = new maplibregl.Map({ container:'karte', style:STIL, center:[TOR.lon, TOR.lat], zoom:17,
+  maxPitch:89, interactive:false, attributionControl:{ compact:true },
+  canvasContextAttributes:{ preserveDrawingBuffer:true } });
+
+const mini = new maplibregl.Map({ container:'mini', center:[35.2325, 31.7785], zoom:14.6,
+  attributionControl:false,
+  style:{ version:8, sources:{ sat:STIL.sources.sat }, layers:[{ id:'sat', type:'raster', source:'sat' }] } });
+const kamEl = document.createElement('div'); kamEl.className = 'kamPunkt'; kamEl.title = 'Kamera – ziehen zum Verschieben';
+const kamMarker = new maplibregl.Marker({ element:kamEl, draggable:true }).setLngLat([TOR.lon, TOR.lat]).addTo(mini);
+kamMarker.on('drag', () => {
+  const ll = kamMarker.getLngLat();
+  const dn = (ll.lat-TOR.lat)*R_ERDE*K, de = (ll.lng-TOR.lon)*R_ERDE*K*Math.cos(TOR.lat*K);
+  P.abst = Math.max(1, Math.hypot(dn, de));
+  P.seite = ((Math.atan2(de, dn)/K) + 360) % 360; if (P.seite < 180) P.seite += 360;
+  allesNeu(false);
+});
+
+// ---- Regler ----
+const R = { abst:['rAbst','oAbst',v=>v.toFixed(0)+' m'], seite:['rSeite','oSeite',v=>(v%360).toFixed(1)+'°'],
+  hoehe:['rHoehe','oHoehe',v=>v.toFixed(0)+' m'], blick:['rBlick','oBlick',v=>v.toFixed(1)+'°'],
+  neig:['rNeig','oNeig',v=>v.toFixed(1)+'°'], fov:['rFov','oFov',v=>v.toFixed(1)+'°'] };
+function reglerSetzen() { for (const [k,[r,o,f]] of Object.entries(R)) { $(r).value = P[k]; $(o).textContent = f(P[k]); } }
+for (const [k,[r]] of Object.entries(R)) $(r).addEventListener('input', e => { P[k] = +e.target.value; allesNeu(true); });
+$('rDeck').addEventListener('input', e => { const v=+e.target.value; $('oDeck').textContent = Math.round(v*100)+' %';
+  $('ueberFoto').style.opacity = v; $('ueberFoto').style.display = (v>0 && $('foto').src) ? 'block' : 'none'; });
+$('oDeck').textContent = '0 %';
+$('bStart').onclick = () => { Object.assign(P, START); allesNeu(true); };
+let markenAn = true; $('bMarken').onclick = () => { markenAn = !markenAn; zeichne(); };
+let gebAn = true; $('bGeb').onclick = () => { gebAn = !gebAn; map.setLayoutProperty('geb','visibility', gebAn?'visible':'none'); };
+$('bLink').onclick = () => { navigator.clipboard?.writeText(location.href); $('bLink').textContent='Link kopiert'; setTimeout(()=>$('bLink').textContent='Link mit dieser Kamera kopieren',1500); };
+
+// ---- Foto lokal laden ----
+function fotoLaden(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  const img = $('foto'); img.onload = () => {
+    document.documentElement.style.setProperty('--ar', img.naturalWidth + '/' + img.naturalHeight);
+    img.style.display = 'block'; $('fotoLeer').style.display = 'none'; $('ueberFoto').src = url;
+    setTimeout(() => { map.resize(); allesNeu(false); }, 50);
+  };
+  img.src = url;
+}
+$('datei').addEventListener('change', e => fotoLaden(e.target.files[0]));
+for (const ev of ['dragover','drop']) document.addEventListener(ev, e => { e.preventDefault(); if (ev==='drop') fotoLaden(e.dataTransfer.files[0]); });
+
+// ---- Gelände: Höhe aus der Karte, sonst Näherung ----
+function grund(lat, lon) {
+  const h = map.queryTerrainElevation ? map.queryTerrainElevation([lon, lat]) : null;
+  return (h == null || !isFinite(h) || h < 100) ? null : h;   // Jerusalem liegt > 600 m; 0 = Kachel noch nicht geladen
+}
+let fertig = false;
+const GRUND_ERSATZ = 758; // SRTM am Tor
+let kamGrund = GRUND_ERSATZ;
+
+// ---- Lochkamera: dieselbe Kamera für Foto-Marken und Kontrolle der Darstellung ----
+function projektion(lat, lon, alt, W, H) {
+  const c = kamPos(), camAlt = kamGrund + P.hoehe;
+  const d = [ (lon-c.lon)*K*R_ERDE*Math.cos(c.lat*K), (lat-c.lat)*K*R_ERDE, alt-camAlt ];
+  const b = P.blick*K, t = P.neig*K;
+  const f = [Math.sin(b)*Math.cos(t), Math.cos(b)*Math.cos(t), -Math.sin(t)];
+  const r = [Math.cos(b), -Math.sin(b), 0];
+  const u = [r[1]*f[2]-r[2]*f[1], r[2]*f[0]-r[0]*f[2], r[0]*f[1]-r[1]*f[0]];
+  const dot = (a,c2) => a[0]*c2[0]+a[1]*c2[1]+a[2]*c2[2];
+  const z = dot(d,f); if (z <= 1) return null;
+  const F = (W/2)/Math.tan(P.fov*K/2);
+  return { x: W/2 + F*dot(d,r)/z, y: H/2 - F*dot(d,u)/z, m: Math.hypot(d[0],d[1]),
+           winkel: Math.atan2(dot(d,r), z)/K };
+}
+function horizontY(W, H) { const F=(W/2)/Math.tan(P.fov*K/2); return H/2 - F*Math.tan(P.neig*K); }
+
+// ---- Kamera der Darstellung setzen ----
+function kameraSetzen() {
+  if (!fertig) return;
+  const c = kamPos();
+  const g = grund(c.lat, c.lon); if (g != null) kamGrund = g;
+  const el = $('karte'), W = el.clientWidth || 1, H = el.clientHeight || 1;
+  const vfov = 2*Math.atan(Math.tan(P.fov*K/2)*H/W)/K;
+  map.setVerticalFieldOfView(vfov);
+  try { map.jumpTo(map.calculateCameraOptionsFromCameraLngLatAltRotation([c.lon, c.lat], kamGrund + P.hoehe, P.blick, 90 - P.neig)); }
+  catch (e) { console.warn('Kamera noch nicht gesetzt:', e.message); }
+}
+function miniSetzen() {
+  const c = kamPos(); kamMarker.setLngLat([c.lon, c.lat]);
+  const L = 3200, a = ziel(c.lat,c.lon,P.blick-P.fov/2,L), b = ziel(c.lat,c.lon,P.blick+P.fov/2,L);
+  const kegel = { type:'Feature', geometry:{ type:'Polygon', coordinates:[[[c.lon,c.lat],[a.lon,a.lat],[b.lon,b.lat],[c.lon,c.lat]]] } };
+  const achse = { type:'Feature', geometry:{ type:'LineString', coordinates:[[c.lon,c.lat],[ziel(c.lat,c.lon,P.blick,L).lon, ziel(c.lat,c.lon,P.blick,L).lat]] } };
+  const punkte = { type:'FeatureCollection', features: ORTE.map(o => ({ type:'Feature', properties:{ w: o.wichtig?1:0 }, geometry:{ type:'Point', coordinates:[o.lon,o.lat] } })) };
+  if (!mini.getSource('kegel')) {
+    mini.addSource('kegel', { type:'geojson', data:kegel });
+    mini.addSource('achse', { type:'geojson', data:achse });
+    mini.addSource('orte', { type:'geojson', data:punkte });
+    mini.addLayer({ id:'kegel', type:'fill', source:'kegel', paint:{ 'fill-color':'#ffd23f', 'fill-opacity':0.22 } });
+    mini.addLayer({ id:'kegelR', type:'line', source:'kegel', paint:{ 'line-color':'#ffd23f', 'line-width':1.5 } });
+    mini.addLayer({ id:'achse', type:'line', source:'achse', paint:{ 'line-color':'#fff', 'line-width':1.2, 'line-dasharray':[3,3] } });
+    mini.addLayer({ id:'orte', type:'circle', source:'orte', paint:{ 'circle-radius':['case',['==',['get','w'],1],6,4], 'circle-color':['case',['==',['get','w'],1],'#c8961e','#ffffff'], 'circle-stroke-color':'#000', 'circle-stroke-width':1 } });
+  } else { mini.getSource('kegel').setData(kegel); mini.getSource('achse').setData(achse); }
+}
+
+// ---- Beschriftung (Linien enden am Rand der Schildchen, laufen nie durch Buchstaben) ----
+function schildMass(ctx, zeilen, s) {
+  const fonts = [ `600 ${13*s}px "Noto Sans"`, `500 ${15*s}px "Noto Serif Hebrew"`, `italic ${12*s}px "Noto Sans"` ];
+  const zh = [17*s, 20*s, 16*s];
+  ctx.save();
+  const breiten = zeilen.map((z,i) => { if (!z) return 0; ctx.font = fonts[i]; return ctx.measureText(z).width; });
+  ctx.restore();
+  return { fonts, zh, w: Math.max(...breiten) + 12*s, h: zeilen.reduce((a,z,i)=>a+(z?zh[i]:0),0) + 6*s };
+}
+// Schildchen mit Unterkante bei y, mittig über x
+function schild(ctx, x, y, zeilen, farbe, s) {
+  const m = schildMass(ctx, zeilen, s);
+  const bx = Math.round(x - m.w/2), by = Math.round(y - m.h);
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.93)'; ctx.strokeStyle = farbe; ctx.lineWidth = 2*s;
+  ctx.beginPath(); ctx.roundRect(bx, by, m.w, m.h, 4*s); ctx.fill(); ctx.stroke();
+  let yy = by + 3*s;
+  zeilen.forEach((z,i) => { if (!z) return; yy += m.zh[i]; ctx.font = m.fonts[i]; ctx.fillStyle = i===0 ? '#1d1b18' : (i===1 ? '#3b2d12' : '#5b554b');
+    ctx.textAlign = 'center'; ctx.direction = i===1 ? 'rtl' : 'ltr'; ctx.fillText(z, bx + m.w/2, yy - 4*s); });
+  ctx.restore();
+  return { x:bx, y:by, w:m.w, h:m.h };
+}
+function marke(ctx, x, y, farbe, s, hohl) {
+  ctx.save(); ctx.lineWidth = 2.5*s; ctx.strokeStyle = farbe; ctx.fillStyle = farbe;
+  ctx.beginPath(); ctx.arc(x, y, 6*s, 0, 2*Math.PI); hohl ? ctx.stroke() : ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2*s; ctx.stroke(); ctx.restore();
+}
+function linie(ctx, x1, y1, x2, y2, farbe, s, strich) {
+  ctx.save(); ctx.strokeStyle = farbe; ctx.lineWidth = 2*s; if (strich) ctx.setLineDash(strich.map(v=>v*s));
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore();
+}
+function pfeil(ctx, x1, y1, x2, y2, farbe, s) {
+  const a = Math.atan2(y2-y1, x2-x1), L = 12*s;
+  linie(ctx, x1, y1, x2 - Math.cos(a)*L*0.6, y2 - Math.sin(a)*L*0.6, farbe, s);
+  ctx.save(); ctx.fillStyle = farbe; ctx.beginPath(); ctx.moveTo(x2,y2);
+  ctx.lineTo(x2 - L*Math.cos(a-0.4), y2 - L*Math.sin(a-0.4)); ctx.lineTo(x2 - L*Math.cos(a+0.4), y2 - L*Math.sin(a+0.4)); ctx.fill(); ctx.restore();
+}
+// Marken „Soll“ (rot): Punkt am Ort, Schildchen darüber, Verbindungslinie dazwischen
+function sollMarken(ctx, W, H, s, nurWichtig, frei = []) {
+  const belegt = [];
+  const liste = ORTE.map(o => {
+    const g = grund(o.lat, o.lon) ?? GRUND_ERSATZ;
+    return { o, p: projektion(o.lat, o.lon, g + o.h, W, H) };
+  }).filter(e => e.p && e.p.x > -20 && e.p.x < W+20 && e.p.y > -20 && e.p.y < H+20 && (!nurWichtig || e.o.wichtig))
+    .sort((a,b) => a.p.m - b.p.m);
+  const ueberlappt = (r, liste2) => liste2.some(q => !(r.x+r.w+4*s < q.x || q.x+q.w+4*s < r.x || r.y+r.h+4*s < q.y || q.y+q.h+4*s < r.y));
+  const punkte = liste.map(e => ({ x:e.p.x-8*s, y:e.p.y-8*s, w:16*s, h:16*s }));
+  const plan = [];
+  for (const {o,p} of liste) {
+    const farbe = o.wichtig ? '#c0392b' : '#7d2a20';
+    const zeilen = [o.de, o.he, o.tr + ' · ' + (p.m/1000).toFixed(2).replace('.',',') + ' km'];
+    const m = schildMass(ctx, zeilen, s);
+    let wahl = null;
+    outer: for (let stufe = 0; stufe < 14; stufe++) {
+      for (const dx of [0, -0.6, 0.6, -1.1, 1.1]) {
+        const cx = p.x + dx*m.w, unten = p.y - (34 + stufe*26)*s;
+        const r = { x: cx - m.w/2, y: unten - m.h, w: m.w, h: m.h };
+        if (r.y < 34*s || r.x < 2 || r.x + r.w > W - 2) continue;
+        if (ueberlappt(r, belegt) || ueberlappt(r, punkte) || ueberlappt(r, frei)) continue;
+        wahl = { cx, unten, r }; break outer;
+      }
+    }
+    if (!wahl) { const cx = Math.min(Math.max(p.x, m.w/2+2), W-m.w/2-2), unten = Math.max(34*s + m.h, p.y - 34*s);
+      wahl = { cx, unten, r:{ x:cx-m.w/2, y:unten-m.h, w:m.w, h:m.h } }; }
+    belegt.push(wahl.r);
+    plan.push({ o, p, farbe, zeilen, wahl });
+  }
+  // Linien zuerst – die Schildchen liegen darüber, so läuft keine Linie durch Buchstaben
+  for (const e of plan) {
+    const r = e.wahl.r, lx = Math.min(Math.max(e.p.x, r.x + 6*s), r.x + r.w - 6*s);
+    linie(ctx, e.p.x, e.p.y - 7*s, lx, r.y + r.h, e.farbe, s);
+  }
+  for (const e of plan) schild(ctx, e.wahl.cx, e.wahl.unten, e.zeilen, e.farbe, s);
+  for (const e of plan) marke(ctx, e.p.x, e.p.y, e.farbe, s, false);
+  return liste;
+}
+
+function zeichneFoto() {
+  const cv = $('cvFoto'), feld = $('fotoFeld'), dpr = devicePixelRatio || 1;
+  const W = feld.clientWidth, H = feld.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr; const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  if (!markenAn || !$('foto').src) return;
+  const sx = W/FOTO_W, sy = H/FOTO_H, s = Math.max(0.6, Math.min(1.1, W/700));
+  // Horizont im Foto (gold, gestrichelt) und Horizont des Modells (rot)
+  linie(ctx, 0, IST.horizont*sy, W, IST.horizont*sy, '#c8961e', s, [8,6]);
+  linie(ctx, 0, horizontY(W,H), W, horizontY(W,H), '#c0392b', s, [3,5]);
+  // Mittelachse
+  linie(ctx, W/2, H*0.06, W/2, H*0.98, 'rgba(255,255,255,0.8)', s, [2,6]);
+  // Ist: Felsendom und Torbogen im Foto
+  const dx = IST.dom.x*sx, dy = IST.dom.y*sy;
+  marke(ctx, dx, dy, '#c8961e', s, true);
+  marke(ctx, IST.bogen.x*sx, IST.bogen.y*sy, '#c8961e', s, true);
+  // Soll aus dem Modell: erst die Lage berechnen, dann Pfeil, dann Schilder darüber
+  const g0 = grund(31.778056, 35.235278) ?? GRUND_ERSATZ;
+  const domP = projektion(31.778056, 35.235278, g0 + 35, W, H);
+  if (domP) pfeil(ctx, dx + 8*s, dy, domP.x - 9*s, domP.y, '#c8961e', s);
+  // Freihalten: Bereich um die goldenen Ist-Marken und den Pfeil
+  const frei = [{ x:dx-10*s, y:dy-10*s, w:20*s, h:20*s }, { x:IST.bogen.x*sx-10*s, y:IST.bogen.y*sy-10*s, w:20*s, h:20*s }];
+  if (domP) frei.push({ x:Math.min(dx,domP.x)-6*s, y:Math.min(dy,domP.y)-6*s, w:Math.abs(domP.x-dx)+12*s, h:Math.abs(domP.y-dy)+12*s });
+  const soll = sollMarken(ctx, W, H, s, true, frei);
+  const dom = soll.find(e => e.o.de === 'Felsendom');
+  const torP = projektion(TOR.lat, TOR.lon, (grund(TOR.lat,TOR.lon) ?? GRUND_ERSATZ) + 4, W, H);
+  if (torP) marke(ctx, torP.x, torP.y, '#c0392b', s, false);
+  const ist = Math.atan2(IST.dom.x*sx - W/2, (W/2)/Math.tan(P.fov*K/2))/K;
+  infoText(dom ? dom.p.winkel : null, ist);
+}
+function zeichneKarte() {
+  const cv = $('cvKarte'), feld = $('karteFeld'), dpr = devicePixelRatio || 1;
+  const W = feld.clientWidth, H = feld.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr; const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  if (!markenAn) return;
+  const s = Math.max(0.6, Math.min(1.1, W/700));
+  linie(ctx, 0, horizontY(W,H), W, horizontY(W,H), 'rgba(192,57,43,0.7)', s, [3,5]);
+  sollMarken(ctx, W, H, s, false);
+  if ($('foto').src) {   // Ist-Position aus dem Foto als goldene Hohlmarke
+    const sx = W/FOTO_W, sy = H/FOTO_H;
+    marke(ctx, IST.dom.x*sx, IST.dom.y*sy, '#c8961e', s, true);
+  }
+}
+function infoText(sollW, istW) {
+  const c = kamPos();
+  $('info').innerHTML =
+    `Kamera: ${c.lat.toFixed(6)} N / ${c.lon.toFixed(6)} O · ${Math.round(kamGrund + P.hoehe)} m ü. M. (Grund ${Math.round(kamGrund)} m + ${P.hoehe} m)<br>` +
+    `Felsendom: real ${sollW==null?'außerhalb des Bildes':(sollW<0?(-sollW).toFixed(1)+'° links':sollW.toFixed(1)+'° rechts')} der Bildmitte; ` +
+    `im Foto ${(-istW).toFixed(1)}° links (bei ${P.fov}° Bildwinkel).`;
+}
+function zeichne() { zeichneFoto(); zeichneKarte(); }
+function allesNeu(urlAuch) {
+  reglerSetzen(); kameraSetzen(); miniSetzen(); zeichne();
+  if (urlAuch !== false) {
+    const u = new URL(location.href); for (const k of Object.keys(P)) u.searchParams.set(k, +P[k].toFixed(2));
+    history.replaceState(null, '', u);
+  }
+}
+
+// ---- Als Bild speichern: Foto + Analyse | Rekonstruktion + Marken ----
+$('bSpeichern').onclick = () => {
+  map.once('render', () => {
+    const a = $('fotoFeld'), b = $('karteFeld'), dpr = devicePixelRatio || 1;
+    const W = a.clientWidth*dpr, H = a.clientHeight*dpr, gap = 12*dpr;
+    const cv = document.createElement('canvas'); cv.width = W*2 + gap; cv.height = H;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#f4f1ea'; ctx.fillRect(0,0,cv.width,cv.height);
+    if ($('foto').src) ctx.drawImage($('foto'), 0, 0, W, H);
+    ctx.drawImage($('cvFoto'), 0, 0, W, H);
+    ctx.drawImage(map.getCanvas(), W+gap, 0, W, H);
+    ctx.drawImage($('cvKarte'), W+gap, 0, W, H);
+    const l = document.createElement('a'); l.download = 'damaskustor-perspektive.png';
+    l.href = cv.toDataURL('image/png'); l.click();
+  });
+  map.triggerRepaint();
+};
+
+// ---- Start ----
+map.on('load', () => { fertig = true; allesNeu(false); });
+map.on('idle', () => { const c = kamPos(), g = grund(c.lat, c.lon);
+  if (g != null && Math.abs(g - kamGrund) > 0.5) { kamGrund = g; kameraSetzen(); } zeichne(); });
+mini.on('load', miniSetzen);
+addEventListener('resize', () => { map.resize(); allesNeu(false); });
+document.fonts.ready.then(zeichne);
+reglerSetzen();
+</script>
+</body>
+</html>
