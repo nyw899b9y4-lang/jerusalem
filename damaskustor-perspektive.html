@@ -119,7 +119,8 @@ const IST = {
   horizont: 452
 };
 // ---- Schätzung aus der Analyse ----
-const START = { abst:45, seite:333, hoehe:34, blick:157.8, neig:15.3, fov:70 };
+// Ausgleichsrechnung: Felsendom, Torbogen und Horizont im Foto, Bildwinkel 70° angenommen (Restfehler ≈ 2–5 px)
+const START = { abst:30, seite:330.6, hoehe:25, blick:156, neig:15.4, fov:70 };
 
 const $ = id => document.getElementById(id);
 const K = Math.PI / 180, R_ERDE = 6371008.8;
@@ -235,6 +236,7 @@ function kameraSetzen() {
   catch (e) { console.warn('Kamera noch nicht gesetzt:', e.message); }
 }
 function miniSetzen() {
+  if (!mini.isStyleLoaded()) return;
   const c = kamPos(); kamMarker.setLngLat([c.lon, c.lat]);
   const L = 3200, a = ziel(c.lat,c.lon,P.blick-P.fov/2,L), b = ziel(c.lat,c.lon,P.blick+P.fov/2,L);
   const kegel = { type:'Feature', geometry:{ type:'Polygon', coordinates:[[[c.lon,c.lat],[a.lon,a.lat],[b.lon,b.lat],[c.lon,c.lat]]] } };
@@ -383,7 +385,7 @@ function infoText(sollW, istW) {
 }
 function zeichne() { zeichneFoto(); zeichneKarte(); }
 function allesNeu(urlAuch) {
-  reglerSetzen(); kameraSetzen(); miniSetzen(); zeichne();
+  reglerSetzen(); kameraSetzen(); zeichne(); miniSetzen();
   if (urlAuch !== false) {
     const u = new URL(location.href); for (const k of Object.keys(P)) u.searchParams.set(k, +P[k].toFixed(2));
     history.replaceState(null, '', u);
