@@ -35,7 +35,11 @@
   .knoepfe { grid-column:1/-1; display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
   button { font:inherit; font-size:13.5px; padding:5px 12px; border:1px solid #9d9483; background:#fff; border-radius:5px; cursor:pointer; }
   button:hover { background:#f0ebe0; }
-  #mini { height:260px; border-radius:6px; overflow:hidden; }
+  #miniWrap { position:relative; }
+  #mini { height:300px; border-radius:6px; overflow:hidden; }
+  #kompass { position:absolute; right:8px; top:8px; width:86px; height:86px; pointer-events:none; }
+  #kompass text { font:600 13px "Noto Sans", sans-serif; text-anchor:middle; dominant-baseline:central; fill:#1d1b18; }
+  #kompass text:first-of-type { fill:#c0392b; }
   .info { font-size:12.5px; color:var(--mut); margin-top:6px; }
   .kamPunkt { width:18px; height:18px; border-radius:50%; background:#e74c3c; border:3px solid #fff; box-shadow:0 0 0 1px #0005; cursor:grab; }
   footer { padding:0 18px 22px; font-size:12px; color:var(--mut); }
@@ -63,7 +67,7 @@
   </div>
 </section>
 
-<p class="info" style="padding:0 18px;margin:0">○ gold = Lage im Foto (eigene Messung) · ● rot = reale Lage von diesem Kamerastandort · Strichlinie gold = Horizont im Foto, rot = Horizont der Kamera · weiße Punktlinie = Bildmitte.</p>
+<p class="info" style="padding:0 18px;margin:0">○ gold = Lage im Foto (eigene Messung) · ● rot = reale Lage von diesem Kamerastandort · Strichlinie gold = Horizont im Foto, rot = Horizont der Kamera · weiße Punktlinie = Bildmitte · braune Linie = Verlauf der Westmauer <span class="he">הַכּוֹתֶל הַמַּעֲרָבִי</span> <i>ha-Kotel ha-Maʿaravi</i> „die westliche Mauer“ (488 m, fast ganz von Häusern verdeckt) · orange = Torbau aus OpenStreetMap; im Foto gold/orange senkrecht = Kanten der Torfront gemessen/gerechnet.</p>
 <section class="regler">
   <div class="zeilen">
     <label for="rAbst">Abstand vom Tor</label><input id="rAbst" type="range" min="10" max="400" step="1"><output id="oAbst"></output>
@@ -79,16 +83,27 @@
       <button id="bGeb">Gebäude 3D ein/aus</button>
       <button id="bSpeichern">Als Bild speichern</button>
       <button id="bLink">Link mit dieser Kamera kopieren</button>
+      <button id="bAlt">Schätzung 8.12. (69 m)</button>
+      <button id="bEarth">In Google Earth öffnen</button>
     </div>
   </div>
   <div>
-    <div id="mini"></div>
+    <div id="miniWrap"><div id="mini"></div>
+      <svg id="kompass" viewBox="-50 -50 100 100" aria-label="Kompass">
+        <circle r="46" fill="rgba(244,241,234,0.92)" stroke="#9d9483"/>
+        <circle r="30" fill="none" stroke="#6c665c" stroke-width="1.5"/>
+        <g stroke="#6c665c" stroke-width="1.5"><line x1="21" y1="-21" x2="26" y2="-26"/><line x1="21" y1="21" x2="26" y2="26"/><line x1="-21" y1="21" x2="-26" y2="26"/><line x1="-21" y1="-21" x2="-26" y2="-26"/></g>
+        <polygon points="0,-28 6,0 -6,0" fill="#1d1b18"/><polygon points="0,28 6,0 -6,0" fill="#9d9483"/>
+        <polygon points="28,0 0,6 0,-6" fill="#9d9483"/><polygon points="-28,0 0,6 0,-6" fill="#9d9483"/>
+        <text x="0" y="-38" fill="#c0392b">N</text><text x="38" y="0" >O</text><text x="0" y="38">S</text><text x="-38" y="0">W</text>
+      </svg></div>
     <div class="info" id="info"></div>
   </div>
 </section>
 
 <footer>
   Bilder © Esri, Maxar, Earthstar Geographics · Gelände: Mapzen/AWS Terrain Tiles (SRTM u. a.) · Gebäude: © OpenStreetMap-Mitwirkende über OpenFreeMap · Darstellung: MapLibre GL JS.
+  Torbau und Gebäudegrundrisse: © OpenStreetMap-Mitwirkende (ODbL). Westmauer: Gebetsplatz nach Wikipedia (31,7767 N / 35,2345 O), Länge 488 m, Ecken eigene Näherung.
   Ortskoordinaten: Damaskustor nach Wikipedia (31,781639 N / 35,2305 O), übrige Orte gerundet, Höhen der Bauten Näherungswerte.
   · <a href="./">zurück zu Jerusalem – Oben und Unten</a>
 </footer>
@@ -109,7 +124,21 @@ const ORTE = [
   { de:'Dormitio',         he:'כְּנֵסִיַּת הַדּוֹרְמִיצְיוֹן', tr:'Knesijat ha-Dormizion',  lat:31.772000, lon:35.228900, h:45 },
   { de:'Armon ha-Naziv',   he:'אַרְמוֹן הַנְּצִיב',        tr:'Armon ha-Naziv',            lat:31.757600, lon:35.233700, h:0 },
   { de:'Herodestor',       he:'שַׁעַר הַפְּרָחִים',        tr:'Schaʿar ha-Prachim',        lat:31.783000, lon:35.233750, h:12 },
+  { de:'Westmauer (Gebetsplatz)', he:'הַכּוֹתֶל הַמַּעֲרָבִי', tr:'ha-Kotel ha-Maʿaravi', lat:31.7767, lon:35.2345, h:15 },
   { de:'Neues Tor',        he:'הַשַּׁעַר הֶחָדָשׁ',         tr:'ha-Schaʿar he-Chadasch',    lat:31.779310, lon:35.226280, h:12 }
+];
+// ---- Westmauer: ganze westliche Stützmauer des Tempelbergs, 488 m (Wikipedia „Western Wall“); Ecken eigene Näherung ----
+const WESTMAUER = [[35.23468,31.77580],[35.23383,31.78005]];   // [lon,lat] Südwest- → Nordwestecke
+const WM_KRONE = 744;   // Mauerkrone ≈ Plattform des Tempelbergs, m ü. M. (Näherung)
+// ---- Torbau aus OpenStreetMap (Weg „Damascus Gate“, © OSM-Mitwirkende, ODbL), Meter Ost/Nord ab TOR ----
+// Front nach ≈318,5° (NW), 45,7 m breit: NO-Turm 13,4 m, Mittelteil mit Torbogen 19,8 m (11 m vor TOR), SW-Turm 12,5 m.
+const TORBAU_EN = [[5.4,5.1],[-2.4,13.8],[3.1,18.8],[-0.3,22.7],[-10.3,13.8],[-6.4,9.5],[-14.2,2.5],[-21.2,-3.7],[-25.3,0.9],[-34.6,-7.5],
+  [-28.8,-14.0],[-19.0,-5.4],[-17.6,-6.9],[-16.3,-8.4],[-13.7,-6.0],[-10.8,-9.3],[-4.6,-3.8],[5.4,5.1]];
+// Kanten der Torfront (Meter Ost/Nord ab TOR) und wo sie im Foto stehen (x, y in Pixeln, eigene Messung)
+const KANTEN = [
+  { name:'Mittelteil links',  en:[-6.4, 9.5],   x:260,  y:900 },
+  { name:'Mittelteil rechts', en:[-21.2,-3.7],  x:960,  y:880 },
+  { name:'SW-Turm außen',     en:[-34.6,-7.5],  x:1280, y:840 }
 ];
 // ---- Ist: was das Foto zeigt (Pixel im Bild 1386 × 1446, eigene Messung) ----
 const FOTO_W = 1386, FOTO_H = 1446;
@@ -121,7 +150,11 @@ const IST = {
 // ---- Schätzung aus der Analyse ----
 // Ausgleichsrechnung (8.12., 2. Runde): Felsendom (Lage + Breite 69 px = Kuppel 20,4 m), Torbogen (Lage + lichte Weite 140 px ≈ 4,5 m);
 // Bildwinkel jetzt mitgeschätzt statt angenommen. Ergebnis 31,78212 N / 35,23005 O, ≈ 785 m ü. M., Streubereich 60–77 m vom Tor.
-const START = { abst:69, seite:322, hoehe:27, blick:143.9, neig:8.0, fov:35.0 };
+// 3. Runde (10.12.): zusätzlich die Torfront aus OSM (Kanten des Mittelteils und des SW-Turms) und der Torbogen am richtigen Ort
+// (11 m vor dem Wikipedia-Punkt). Ergebnis 31,78220 N / 35,22983 O, ≈ 786 m ü. M., 89 m vom Tor, Peilung 315°.
+// Rest: Kanten im Modell ≈ 40–60 px enger als im Foto (Foto stark nachbearbeitet / OSM-Umriss grob) – Spielraum 70–93 m.
+const START = { abst:89, seite:315, hoehe:28, blick:142.6, neig:7.7, fov:32.8 };
+const START_ALT = { abst:69, seite:322, hoehe:27, blick:143.9, neig:8.0, fov:35.0 };   // 2. Runde (8.12.)
 
 const $ = id => document.getElementById(id);
 const K = Math.PI / 180, R_ERDE = 6371008.8;
@@ -155,6 +188,15 @@ const STIL = {
                'fill-extrusion-opacity':0.92 } }
   ]
 };
+function enZuLL(e, n) { return [TOR.lon + e/(R_ERDE*K*Math.cos(TOR.lat*K)), TOR.lat + n/(R_ERDE*K)]; }
+const GJ_WM = { type:'Feature', geometry:{ type:'LineString', coordinates: WESTMAUER } };
+const GJ_TOR = { type:'Feature', geometry:{ type:'Polygon', coordinates:[TORBAU_EN.map(([e,n]) => enZuLL(e,n))] } };
+STIL.sources.wm = { type:'geojson', data:GJ_WM };
+STIL.sources.torbau = { type:'geojson', data:GJ_TOR };
+STIL.layers.push(
+  { id:'wmHalo', type:'line', source:'wm', paint:{ 'line-color':'#ffecaa', 'line-width':9, 'line-opacity':0.9 } },
+  { id:'wm', type:'line', source:'wm', paint:{ 'line-color':'#6e5028', 'line-width':5 } },
+  { id:'torbau', type:'line', source:'torbau', paint:{ 'line-color':'#e67e22', 'line-width':3 } });
 const map = new maplibregl.Map({ container:'karte', style:STIL, center:[TOR.lon, TOR.lat], zoom:17,
   maxPitch:89, interactive:false, attributionControl:{ compact:true },
   canvasContextAttributes:{ preserveDrawingBuffer:true } });
@@ -184,6 +226,12 @@ $('oDeck').textContent = '0 %';
 $('bStart').onclick = () => { Object.assign(P, START); allesNeu(true); };
 let markenAn = true; $('bMarken').onclick = () => { markenAn = !markenAn; zeichne(); };
 let gebAn = true; $('bGeb').onclick = () => { gebAn = !gebAn; map.setLayoutProperty('geb','visibility', gebAn?'visible':'none'); };
+$('bAlt').onclick = () => { Object.assign(P, START_ALT); allesNeu(true); };
+$('bEarth').onclick = () => {   // Google Earth: Zielpunkt am Boden in Blickrichtung, Abstand dorthin, Neigung 90° − Blick nach unten
+  const c = kamPos(), t = Math.max(P.neig, 2), dBoden = P.hoehe / Math.tan(t*K), z = ziel(c.lat, c.lon, P.blick, dBoden);
+  const el = $('karte'), vfov = 2*Math.atan(Math.tan(P.fov*K/2)*el.clientHeight/el.clientWidth)/K;
+  open(`https://earth.google.com/web/@${z.lat.toFixed(6)},${z.lon.toFixed(6)},${Math.round(kamGrund)}a,${Math.round(Math.hypot(dBoden,P.hoehe))}d,${vfov.toFixed(1)}y,${P.blick.toFixed(1)}h,${(90-t).toFixed(1)}t,0r`, '_blank');
+};
 $('bLink').onclick = () => { navigator.clipboard?.writeText(location.href); $('bLink').textContent='Link kopiert'; setTimeout(()=>$('bLink').textContent='Link mit dieser Kamera kopieren',1500); };
 
 // ---- Foto lokal laden ----
@@ -239,6 +287,9 @@ function kameraSetzen() {
 function miniSetzen() {
   if (!mini.isStyleLoaded()) return;
   const c = kamPos(); kamMarker.setLngLat([c.lon, c.lat]);
+  mini.setBearing(P.blick);   // Blickrichtung oben, links/rechts wie im Foto
+  $('kompass').style.transform = `rotate(${-P.blick}deg)`;
+  for (const t of document.querySelectorAll('#kompass text')) t.setAttribute('transform', `rotate(${P.blick} ${t.getAttribute('x')} ${t.getAttribute('y')})`);
   const L = 3200, a = ziel(c.lat,c.lon,P.blick-P.fov/2,L), b = ziel(c.lat,c.lon,P.blick+P.fov/2,L);
   const kegel = { type:'Feature', geometry:{ type:'Polygon', coordinates:[[[c.lon,c.lat],[a.lon,a.lat],[b.lon,b.lat],[c.lon,c.lat]]] } };
   const achse = { type:'Feature', geometry:{ type:'LineString', coordinates:[[c.lon,c.lat],[ziel(c.lat,c.lon,P.blick,L).lon, ziel(c.lat,c.lon,P.blick,L).lat]] } };
@@ -247,6 +298,9 @@ function miniSetzen() {
     mini.addSource('kegel', { type:'geojson', data:kegel });
     mini.addSource('achse', { type:'geojson', data:achse });
     mini.addSource('orte', { type:'geojson', data:punkte });
+    mini.addSource('wm', { type:'geojson', data:GJ_WM });
+    mini.addLayer({ id:'wmHalo', type:'line', source:'wm', paint:{ 'line-color':'#ffecaa', 'line-width':6 } });
+    mini.addLayer({ id:'wm', type:'line', source:'wm', paint:{ 'line-color':'#6e5028', 'line-width':3 } });
     mini.addLayer({ id:'kegel', type:'fill', source:'kegel', paint:{ 'fill-color':'#ffd23f', 'fill-opacity':0.22 } });
     mini.addLayer({ id:'kegelR', type:'line', source:'kegel', paint:{ 'line-color':'#ffd23f', 'line-width':1.5 } });
     mini.addLayer({ id:'achse', type:'line', source:'achse', paint:{ 'line-color':'#fff', 'line-width':1.2, 'line-dasharray':[3,3] } });
@@ -357,12 +411,37 @@ function zeichneFoto() {
   // Freihalten: Bereich um die goldenen Ist-Marken und den Pfeil
   const frei = [{ x:dx-10*s, y:dy-10*s, w:20*s, h:20*s }, { x:IST.bogen.x*sx-10*s, y:IST.bogen.y*sy-10*s, w:20*s, h:20*s }];
   if (domP) frei.push({ x:Math.min(dx,domP.x)-6*s, y:Math.min(dy,domP.y)-6*s, w:Math.abs(domP.x-dx)+12*s, h:Math.abs(domP.y-dy)+12*s });
+  wmZeichnen(ctx, W, H, s);
+  kantenZeichnen(ctx, W, H, s, sx, sy, frei);
   const soll = sollMarken(ctx, W, H, s, true, frei);
   const dom = soll.find(e => e.o.de === 'Felsendom');
-  const torP = projektion(TOR.lat, TOR.lon, (grund(TOR.lat,TOR.lon) ?? GRUND_ERSATZ) + 4, W, H);
+  const [bLon, bLat] = enZuLL(-13.8, 2.9);   // Scheitel des Torbogens: Mitte des OSM-Mittelteils, 11 m vor dem Wikipedia-Punkt
+  const torP = projektion(bLat, bLon, (grund(TOR.lat,TOR.lon) ?? GRUND_ERSATZ) + 7.5, W, H);
   if (torP) marke(ctx, torP.x, torP.y, '#c0392b', s, false);
   const ist = Math.atan2(IST.dom.x*sx - W/2, (W/2)/Math.tan(P.fov*K/2))/K;
   infoText(dom ? dom.p.winkel : null, ist);
+}
+function wmZeichnen(ctx, W, H, s) {   // Verlauf der Westmauer (verdeckt) als braune Linie mit heller Kontur
+  const n = 40, pts = [];
+  for (let i = 0; i <= n; i++) {
+    const lon = WESTMAUER[0][0] + (WESTMAUER[1][0]-WESTMAUER[0][0])*i/n, lat = WESTMAUER[0][1] + (WESTMAUER[1][1]-WESTMAUER[0][1])*i/n;
+    pts.push(projektion(lat, lon, WM_KRONE, W, H));
+  }
+  for (const [farbe, b] of [['rgba(255,236,170,0.9)', 6], ['#6e5028', 3]]) {
+    ctx.strokeStyle = farbe; ctx.lineWidth = b*s; ctx.beginPath(); let an = false;
+    for (const q of pts) { if (!q) { an = false; continue; } if (an) ctx.lineTo(q.x, q.y); else { ctx.moveTo(q.x, q.y); an = true; } }
+    ctx.stroke();
+  }
+}
+function kantenZeichnen(ctx, W, H, s, sx, sy, frei) {   // gold = Kante im Foto, orange = Kante des OSM-Torbaus von dieser Kamera
+  const g = grund(TOR.lat, TOR.lon) ?? GRUND_ERSATZ;
+  for (const k of KANTEN) {
+    const [lon, lat] = enZuLL(k.en[0], k.en[1]);
+    const q = projektion(lat, lon, g + 10, W, H), x = k.x*sx, y = k.y*sy;
+    linie(ctx, x, y - 22*s, x, y + 22*s, '#c8961e', s);
+    if (q) { linie(ctx, q.x, y - 14*s, q.x, y + 14*s, '#e67e22', s, [4,3]); linie(ctx, x, y, q.x, y, '#e67e22', s); }
+    frei.push({ x: Math.min(x, q ? q.x : x) - 8*s, y: y - 24*s, w: Math.abs((q ? q.x : x) - x) + 16*s, h: 48*s });
+  }
 }
 function zeichneKarte() {
   const cv = $('cvKarte'), feld = $('karteFeld'), dpr = devicePixelRatio || 1;
