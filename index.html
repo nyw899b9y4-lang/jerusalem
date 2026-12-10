@@ -1573,6 +1573,22 @@ const PORPH = { lat: 40.1583333, lon: 24.3272222, halb: 450, zoom: 12.5 };
     document.documentElement.style.background = '#fff';
     return;
   }
+  // ?blick=roll (auch ?blick=matt): Einladung zum Intro mit Ton – Browser spielen Ton erst nach einem Antippen,
+  // daher eine ganzseitige Fläche „roll“; ein Antippen startet sofort den roll-Knopf (Intro + Mem-Strophe V. 97–104)
+  if (blick === 'roll' || blick === 'matt') {
+    const f = document.createElement('div');
+    f.id = 'rollStart';
+    f.setAttribute('role', 'button'); f.tabIndex = 0;
+    f.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(0,0,0,.96);color:#fff;cursor:pointer;font-family:Georgia,serif;text-align:center;';
+    f.innerHTML = '<div style="font-size:64px;letter-spacing:.06em;border:2px solid #ffd84a;color:#ffd84a;border-radius:14px;padding:6px 40px">roll</div>'
+      + '<div style="font-size:17px;opacity:.85">tap to start · sound on</div>'
+      + '<div style="font-size:15px;opacity:.6">Psalm 119,97–104 (מ <i>mem</i>) · Jerusalem above and below</div>';
+    const los = () => { f.remove(); const k = document.getElementById('rollBtn'); if (k) k.click(); };
+    f.addEventListener('click', los);
+    f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); los(); } });
+    document.body.appendChild(f);
+    return;
+  }
   if (blick !== 'porphyrios' && blick !== 'gaza') return;
   const nav = document.getElementById('nav');
   nav.classList.add('zu', 'gesperrt');
