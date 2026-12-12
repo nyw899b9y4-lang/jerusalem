@@ -118,7 +118,7 @@ function kachel(q, z, x, y) {
     speicher.set(key, e);
     const img = new Image();
     if (q.gelaende) img.crossOrigin = 'anonymous';
-    img.onload = () => { e.bild = q.gelaende ? schummern(img) : img; q.fehlerZahl = 0; neuZeichnen(); };
+    img.onload = () => { e.bild = q.gelaende ? schummern(img) : img; q.erfolge = (q.erfolge || 0) + 1; neuZeichnen(); };
     img.onerror = () => { e.fehler = true; q.fehlerZahl = (q.fehlerZahl || 0) + 1; hinweisPruefen(q); };
     img.src = q.url(z, x, y);
   }
@@ -185,7 +185,7 @@ QUELLEN.forEach((q, i) => {
 });
 
 function hinweisPruefen(q) {
-  if (q.fehlerZahl >= 12 && q.tafel) {
+  if (q.fehlerZahl >= 6 && !q.erfolge && q.tafel) {
     q.tafel.hinweis.style.display = 'block';
     q.tafel.hinweis.textContent = q.id === 'wayback'
       ? 'Das Bildarchiv lädt hier nicht. In Safari oder Chrome öffnen.'
@@ -322,7 +322,7 @@ function bedienung(t) {
 const wb = QUELLEN.find(q => q.id === 'wayback');
 const wahl = document.getElementById('wbWahl');
 function wbSetzen(eintrag) {
-  wb.version = eintrag.nr; wb.fehlerZahl = 0; wb.tafel.hinweis.style.display = 'none';
+  wb.version = eintrag.nr; wb.fehlerZahl = 0; wb.erfolge = 0; wb.tafel.hinweis.style.display = 'none';
   wb.url = (z, x, y) => eintrag.url.replace('{level}', z).replace('{row}', y).replace('{col}', x);
   wb.tafel.jahr.textContent = 'Esri-Archiv, Aufnahmestand ' + eintrag.datum.split('-').reverse().join('.');
   neuZeichnen();
@@ -336,7 +336,7 @@ fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconf
     wahl.onchange = () => wbSetzen(liste[+wahl.value]);
     wahl.value = 0; wbSetzen(liste[0]);
   })
-  .catch(() => { wahl.innerHTML = '<option>nicht erreichbar</option>'; wb.fehlerZahl = 9; hinweisPruefen(wb); });
+  .catch(() => { wahl.innerHTML = '<option>nicht erreichbar</option>'; wb.fehlerZahl = 9; wb.erfolge = 0; hinweisPruefen(wb); });
 
 window.addEventListener('resize', neuZeichnen);
 zuZiel('altstadt');
