@@ -127,7 +127,7 @@ function kachel(q, z, x, y) {
 
 // Gelände: Terrarium-Kachel -> Höhenfarben + Schummerung
 function hoehenFarbe(h) {
-  const st = [[600,[86,120,70]],[680,[150,160,95]],[740,[205,190,130]],[790,[226,205,160]],[840,[240,228,205]]];
+  const st = [[660,[70,110,72]],[700,[128,150,88]],[730,[196,178,112]],[755,[214,170,110]],[780,[232,206,160]],[810,[246,236,214]]];
   if (h <= st[0][0]) return st[0][1];
   for (let i = 1; i < st.length; i++) if (h <= st[i][0]) {
     const t = (h - st[i-1][0]) / (st[i][0] - st[i-1][0]);
@@ -185,7 +185,7 @@ QUELLEN.forEach((q, i) => {
 });
 
 function hinweisPruefen(q) {
-  if (q.fehlerZahl >= 4 && q.tafel) {
+  if (q.fehlerZahl >= 12 && q.tafel) {
     q.tafel.hinweis.style.display = 'block';
     q.tafel.hinweis.textContent = q.id === 'wayback'
       ? 'Das Bildarchiv lädt hier nicht. In Safari oder Chrome öffnen.'
@@ -229,6 +229,9 @@ function zeichnen(t) {
       const dx = tx * kg - x0, dy = ty * kg - y0;
       let b = kachel(q, tz, tx, ty);
       if (b) { g.drawImage(b, dx, dy, kg + 0.5, kg + 0.5); continue; }
+      // fehlt die Kachel beim Dienst, die gröbere nachladen
+      const eigen = speicher.get(q.id + (q.version || '') + '/' + tz + '/' + (((tx % (1 << tz)) + (1 << tz)) % (1 << tz)) + '/' + ty);
+      if (eigen && eigen.fehler) for (let k = 1; k <= 3 && tz - k >= 0; k++) { if (kachel(q, tz - k, Math.floor(tx / (1 << k)), Math.floor(ty / (1 << k)))) break; }
       // Ersatz: gröbere, schon geladene Kachel ausschneiden
       for (let k = 1; k <= 4 && tz - k >= 0; k++) {
         const f = 1 << k, px = Math.floor(tx / f), py = Math.floor(ty / f);
