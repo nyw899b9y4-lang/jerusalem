@@ -467,7 +467,7 @@ function stationZeigen(a) {
   stEl.innerHTML = `<h2>Aufnahme ${AUFNAHMEN.indexOf(a) + 1} · ${a.titel}</h2>
     <div class="fakten">${a.tafel} bei Dalman · ${a.fakten} · Bildbreite am Boden etwa ${Math.round(a.breiteM / 10) * 10} m${a.id === 5 ? ' · geschätzte Höhe ' + a.hoeheMeer.toLocaleString('de-DE') + ' m' : ''}</div>
     <div class="bildbox"><img class="b-ki" src="${a.ki}" alt="KI-Lesebild ${a.tafel}"></div>
-    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Das schwarz-weiße Original liegt links ortsgetreu im Gelände; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
+    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
     <div class="dalman"><div class="zeile"><button class="tiefer" title="vertiefen">ⓘ</button><b>Dalman erzählt</b><span class="stufe">kurz</span></div><div class="text">${a.text[0]}</div>
     <div class="stufe" style="margin-top:4px"><a href="${a.link}" target="_blank" rel="noopener">${a.tafel} bei openbible.info</a></div></div>`;
   const knopf = stEl.querySelector('.tiefer'), text = stEl.querySelector('.text'), stufe = stEl.querySelector('.zeile .stufe');
