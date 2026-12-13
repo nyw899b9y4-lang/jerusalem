@@ -73,7 +73,7 @@
       Fotos: Bayerische Fliegerabteilung 304, 1917/18; G. Dalman, <i>Hundert deutsche Fliegerbilder aus Palästina</i> (Gütersloh 1925) · Scans und KI-Lesebilder: <a href="https://www.openbible.info/labs/ai-aerial-photos/" target="_blank" rel="noopener">openbible.info</a> (CC0) · Originale: Bayerisches Hauptstaatsarchiv (CC0).<br>
       Dalmans Texte: eigene Übersetzung aus der englischen Fassung von openbible.info (dort aus dem deutschen Druck übertragen), nicht Dalmans Wortlaut.<br>
       Stadtmauer und Tore: © OpenStreetMap-Mitwirkende (ODbL) · Gelände: Terrain Tiles auf AWS (Mapzen, SRTM u. a.) · Einpassung der Fotos: eigene, an Passpunkten im Esri-Satellitenbild.<br>
-      Das Flugzeug ist ein Symbol, stark vergrößert (mindestens 30-fach); der Flugweg zwischen den Aufnahmen ist nachgestellt.
+      Das Flugzeug ist ein Symbol, stark vergrößert (mindestens 30-fach); der Flugweg zwischen den Aufnahmen ist nachgestellt; angenommen ist, dass die Bildoberkante in Flugrichtung zeigt.
     </div>
   </aside>
 </div>
@@ -192,7 +192,7 @@ for (const a of AUFNAHMEN) {
 }
 
 // ================= Gelände =================
-const GEL = { w: -1700, o: 1800, s: -1500, n: 3400, schritt: 70 };   // Meter um den Ursprung
+const GEL = { w: -2000, o: 2600, s: -2700, n: 3400, schritt: 80 };   // Meter um den Ursprung
 GEL.nx = Math.round((GEL.o - GEL.w) / GEL.schritt) + 1; GEL.ny = Math.round((GEL.n - GEL.s) / GEL.schritt) + 1;
 GEL.z = new Float32Array(GEL.nx * GEL.ny);
 const DEM = (() => { const z = DEM_TXT.split(';').map(r => r.split(',').map(Number)); return { z, la0: 31.7735, la1: 31.7850, lo0: 35.2240, lo1: 35.2410 }; })();
@@ -451,19 +451,26 @@ function stationsPunkt(a) {
   return [a.mitte[0], a.mitte[1], a.hoeheMeer];
 }
 let WEG = null, wegIndex = 0, WEG_ST = [];   // WEG_ST[i]: Nummer der Aufnahme am Wegpunkt i oder null
-function flugStart() {   // Anflug von Norden zur ersten Fotoposition
-  const s1 = stationsPunkt(AUFNAHMEN[0]);
-  WEG = [[s1[0] - 300, s1[1] + 2300, s1[2]], s1]; WEG_ST = [null, 0]; wegIndex = 0; flug.pos = WEG[0].slice(); flug.phase = 'flug';
+// Annahme: Die Bildoberkante zeigt in Flugrichtung. Jede Fotoposition wird daher in Richtung a.blick angeflogen.
+function anflug(k, laenge) {
+  const a = AUFNAHMEN[k], z = stationsPunkt(a), b = a.blick * Math.PI / 180;
+  return [[z[0] - Math.sin(b) * laenge, z[1] - Math.cos(b) * laenge, z[2]], z];
 }
-function zurNaechsten() {   // von der aktuellen Stelle zur nächsten Fotoposition
-  const k = (flug.letzte + 1) % AUFNAHMEN.length, z = stationsPunkt(AUFNAHMEN[k]);
-  WEG = [flug.pos.slice(), z]; WEG_ST = [null, k]; wegIndex = 0; flug.phase = 'flug'; flug.laeuft = true;
+function flugStart() {
+  const [vor, z] = anflug(0, 2200);
+  WEG = [vor, z]; WEG_ST = [null, 0]; wegIndex = 0; flug.pos = vor.slice(); flug.kurs = AUFNAHMEN[0].blick; flug.phase = 'flug';
+}
+function zurNaechsten() {   // Bogen zur nächsten Fotoposition, zuletzt geradeaus in Bildrichtung
+  const k = (flug.letzte + 1) % AUFNAHMEN.length, [vor, z] = anflug(k, 1300);
+  const a = AUFNAHMEN[flug.letzte], b = a.blick * Math.PI / 180;
+  const weiter = [flug.pos[0] + Math.sin(b) * 700, flug.pos[1] + Math.cos(b) * 700, flug.pos[2]];   // erst ein Stück geradeaus
+  WEG = [flug.pos.slice(), weiter, vor, z]; WEG_ST = [null, null, null, k]; wegIndex = 0; flug.phase = 'flug'; flug.laeuft = true;
 }
 function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') return; kam.modus = 'frei'; modusKnopf('bUeber'); kamZiel = JSON.parse(JSON.stringify(z)); }
 function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
   const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
   const hoch = oben - b;
-  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: (a.blick + 180) % 360, neigung: 22, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: (flug.kurs + 180) % 360, neigung: 22, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
 }
 
 // ================= Anzeige der Station =================
@@ -473,7 +480,7 @@ function stationZeigen(a) {
   stEl.innerHTML = `<h2>Aufnahme ${AUFNAHMEN.indexOf(a) + 1} · ${a.titel}</h2>
     <div class="fakten">${a.tafel} bei Dalman · ${a.fakten} · Bildbreite am Boden etwa ${Math.round(a.breiteM / 10) * 10} m${a.id === 5 ? ' · geschätzte Höhe ' + a.hoeheMeer.toLocaleString('de-DE') + ' m' : ''}</div>
     <div class="bildbox" style="aspect-ratio:1/1"><canvas class="b-ki" width="900" height="900" style="width:100%;height:100%;display:block"></canvas></div>
-    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Ausgerichtet wie die Aufnahme; die Szene blickt in dieselbe Richtung (Kompass beachten). Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
+    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Ausgerichtet wie die Aufnahme: oben = Flugrichtung (angenommen); die Szene blickt hinter dem Flugzeug in dieselbe Richtung (Kompass beachten). Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
     <div class="dalman"><div class="zeile"><button class="tiefer" title="vertiefen">ⓘ</button><b>Dalman erzählt</b><span class="stufe">kurz</span></div><div class="text">${a.text[0]}</div>
     <div class="stufe" style="margin-top:4px"><a href="${a.link}" target="_blank" rel="noopener">${a.tafel} bei openbible.info</a></div></div>`;
   // Bild so drehen, dass Norden oben liegt: Bildoberkante zeigt nach Peilung β -> um β im Uhrzeigersinn drehen
@@ -542,10 +549,10 @@ function schritt(jetzt) {
       else {
         const d = [ziel[0] - flug.pos[0], ziel[1] - flug.pos[1], ziel[2] - flug.pos[2]], L = Math.hypot(...d), sch = TEMPO * dt;
         const kursZiel = (Math.atan2(d[0], d[1]) * 180 / Math.PI + 360) % 360;
-        let dk = ((kursZiel - flug.kurs + 540) % 360) - 180; flug.kurs = (flug.kurs + Math.max(-60 * dt, Math.min(60 * dt, dk)) + 360) % 360;
+        let dk = ((kursZiel - flug.kurs + 540) % 360) - 180; flug.kurs = (flug.kurs + Math.max(-90 * dt, Math.min(90 * dt, dk)) + 360) % 360;
         if (L <= sch) {
           flug.pos = ziel.slice(); wegIndex++;
-          if (WEG_ST[wegIndex] != null) ausloesen(AUFNAHMEN[WEG_ST[wegIndex]]);
+          if (WEG_ST[wegIndex] != null) { flug.kurs = AUFNAHMEN[WEG_ST[wegIndex]].blick; ausloesen(AUFNAHMEN[WEG_ST[wegIndex]]); }
         } else flug.pos = flug.pos.map((v, i) => v + d[i] / L * sch);
       }
     } else if (flug.phase === 'aufnahme') {
@@ -574,8 +581,7 @@ function schritt(jetzt) {
     const mx = (flug.pos[0] + naechstes[0]) / 2, my = (flug.pos[1] + naechstes[1]) / 2;
     const weite = Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]);
     // Blickrichtung wie die Aufnahme, auf die das Flugzeug zufliegt (bzw. an der es steht): Bildoberkante = vorn
-    const kZiel = WEG_ST[wegIndex + 1] != null ? WEG_ST[wegIndex + 1] : Math.max(0, flug.letzte);
-    const sollAz = (AUFNAHMEN[kZiel].blick + 180) % 360;
+    const sollAz = (flug.kurs + 180) % 360;   // hinter dem Flugzeug, Blick in Flugrichtung (= Bildoberkante an der Fotoposition)
     const dAz = ((sollAz - kam.azimut + 540) % 360) - 180; kam.azimut = (kam.azimut + dAz * Math.min(1, dt * 1.2) + 360) % 360;
     const az = kam.azimut * Math.PI / 180;
     kam.ziel = [mx + Math.sin(az) * hoch * 0.1, my + Math.cos(az) * hoch * 0.1, hoehe(mx, my) + hoch * 0.55];
