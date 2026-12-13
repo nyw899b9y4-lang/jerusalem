@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Jerusalem von oben – sechs Draufsichten nebeneinander</h1>
+  <h1>Jerusalem von oben – acht Draufsichten nebeneinander</h1>
   <div class="unter"><span class="heb" dir="rtl" lang="he">יְרוּשָׁלַיִם מִלְמַעְלָה</span> &nbsp;·&nbsp; <i>Jeruschalájim mi-lemáʿla</i> &nbsp;·&nbsp; „Jerusalem von oben“ &nbsp;—&nbsp; alle Tafeln genordet, gleicher Ausschnitt, gleicher Maßstab; Ziehen und Zoomen wirkt auf alle.</div>
 </header>
 
@@ -60,7 +60,7 @@
 
 <footer>
   Die Tafeln werden nicht überblendet: Jede zeigt nur ihre eigene Quelle. Zum Vergleich zeigt ein kleines Kreuz in allen anderen Tafeln dieselbe Stelle, auf die die Maus gerade zeigt.
-  Das EPFL-Modell deckt nur das nördliche Viertel um Grabeskirche und Damaskustor ab; außerhalb bleibt die Tafel leer.
+  Oben die Luftbilder, in der Mitte die Pläne, unten die Übersichten. Das EPFL-Modell deckt nur das Gebiet zwischen Damaskustor und Grabeskirche ab; außerhalb bleibt die Tafel leer. Das Fliegerbild 1917/18 zeigt den Süden und Osten der Altstadt mit dem Tempelberg; den Nordwesten erfasst es nicht. Es ist eine senkrechte Aufnahme, die ich an sieben Passpunkten (Ecken des Tempelbergs, Felsendom, Al-Aqsa, Südwestecke der Stadtmauer) auf das heutige Satellitenbild eingepasst habe; hohe Bauten wie Kuppeln können wegen der Schrägsicht 10–20 m versetzt erscheinen.
 </footer>
 
 <script>
@@ -90,18 +90,132 @@ const QUELLEN = [
     max: 19, quelle: `Bild: ${ESRI_ATTR} · <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">World Imagery</a>` },
   { id: 'wayback', titel: 'Satellitenbild früher', jahr: '', url: null, max: 19,
     quelle: `Bild: ${ESRI_ATTR} · <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">World Imagery Wayback</a> (Archiv seit 2014)` },
-  { id: 's2', titel: 'Satellit aus dem All', jahr: 'Sentinel-2 wolkenfrei 2021, 10 m je Pixel',
-    url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/g/${z}/${y}/${x}.jpg`,
-    max: 15, quelle: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless – s2maps.eu</a> von EOX IT Services GmbH (enthält veränderte Copernicus-Sentinel-Daten 2021)' },
+  { id: 'flieger', titel: 'Fliegerbild 1917/18', jahr: 'senkrechte Aufnahme, eigene Einpassung', foto: true,
+    quelle: 'Bayerische Fliegerabteilung 304; G. Dalman, <i>Hundert deutsche Fliegerbilder aus Palästina</i> (1925), Tafel 5 · Scan: <a href="https://www.openbible.info/labs/ai-aerial-photos/#plate-5" target="_blank" rel="noopener">openbible.info</a> · Original: Bayerisches Hauptstaatsarchiv (CC0) · eingepasst an 7 Passpunkten, Restfehler meist unter 10 m' },
+  { id: 'wilson', titel: 'Plan 1864–65', jahr: 'Ordnance Survey, Wilson, 1:2500, Ausgabe 1876', lader: (z, x, y) => wilsonKachel(z, x, y), max: 19,
+    quelle: 'Ordnance Survey of Jerusalem, Capt. Charles W. Wilson 1864–65, rev. 1876 · georeferenziert: <a href="https://hgl.harvard.edu/catalog/harvard-g7504-j4-1876-w5" target="_blank" rel="noopener">Harvard Map Collection</a> (frei zugänglich)' },
+  { id: 'epfl', titel: 'Häuser 1840–1940', jahr: 'EPFL-Modell, Geschosszahl', vektor: true,
+    quelle: 'Daten: B. Vaienti u. a., EPFL Digital Humanities Laboratory, <a href="https://github.com/BeatriceVaienti/dhCityModeler" target="_blank" rel="noopener">dhCityModeler</a> (MIT); umgerechnet aus Palestine Grid 1923' },
   { id: 'osm', titel: 'Karte heute', jahr: 'OpenStreetMap',
     url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
     max: 19, quelle: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL)' },
-  { id: 'epfl', titel: 'Häuser 1840–1940', jahr: 'EPFL-Modell, Geschosszahl', vektor: true,
-    quelle: 'Daten: B. Vaienti u. a., EPFL Digital Humanities Laboratory, <a href="https://github.com/BeatriceVaienti/dhCityModeler" target="_blank" rel="noopener">dhCityModeler</a> (MIT); umgerechnet aus Palestine Grid 1923' },
+  { id: 's2', titel: 'Satellit aus dem All', jahr: 'Sentinel-2 wolkenfrei 2021, 10 m je Pixel',
+    url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/g/${z}/${y}/${x}.jpg`,
+    max: 15, quelle: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless – s2maps.eu</a> von EOX IT Services GmbH (enthält veränderte Copernicus-Sentinel-Daten 2021)' },
   { id: 'dem', titel: 'Gelände', jahr: 'Schummerung und Höhenfarben, ca. 30 m Raster', gelaende: true,
     url: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,
     max: 15, quelle: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> auf AWS (Mapzen; SRTM, NASA/USGS u. a.)' },
 ];
+
+// ---------- Wilson-Plan (Harvard, Cloud-Optimized GeoTIFF in Web-Mercator) ----------
+const WILSON_URL = 'https://hgl.harvard.edu/data/public/G7504_J4_1876_W5.tif';
+const WILSON = { X0: 3920608.0548032597, Y0: 3736165.5055511296, X1: 3923206.9137649555, Y1: 3732420.091165156, res0: 0.29858214173896974, b0: 8704 };
+const UMFANG = 20037508.342789244;
+let wilsonTiff = null;
+function wilsonOeffnen() {
+  if (!wilsonTiff) wilsonTiff = import('https://cdn.jsdelivr.net/npm/geotiff@2.1.3/+esm')
+    .then(GT => GT.fromUrl(WILSON_URL))
+    .then(async t => {
+      const n = await t.getImageCount(), st = [];
+      for (let i = 0; i < n; i++) { const im = await t.getImage(i); if (im.getSamplesPerPixel() === 3) st.push({ im, res: WILSON.res0 * WILSON.b0 / im.getWidth(), w: im.getWidth(), h: im.getHeight() }); }
+      return st.sort((a, b) => a.res - b.res);
+    });
+  return wilsonTiff;
+}
+async function wilsonKachel(z, x, y) {
+  const tr = 2 * UMFANG / (256 * Math.pow(2, z));
+  const minx = x * 256 * tr - UMFANG, maxx = minx + 256 * tr, maxy = UMFANG - y * 256 * tr, miny = maxy - 256 * tr;
+  if (maxx <= WILSON.X0 || minx >= WILSON.X1 || miny >= WILSON.Y0 || maxy <= WILSON.Y1) return null;
+  const stufen = await wilsonOeffnen();
+  let s = stufen[0]; for (const k of stufen) if (k.res <= tr * 1.01) s = k;
+  let a = Math.max(0, Math.floor((Math.max(minx, WILSON.X0) - WILSON.X0) / s.res));
+  let b = Math.max(0, Math.floor((WILSON.Y0 - Math.min(maxy, WILSON.Y0)) / s.res));
+  let c = Math.min(s.w, Math.ceil((Math.min(maxx, WILSON.X1) - WILSON.X0) / s.res));
+  let d = Math.min(s.h, Math.ceil((WILSON.Y0 - Math.max(miny, WILSON.Y1)) / s.res));
+  if (c - a < 1 || d - b < 1) return null;
+  const zx0 = (WILSON.X0 + a * s.res - minx) / tr, zy0 = (maxy - (WILSON.Y0 - b * s.res)) / tr;
+  const zw = Math.max(1, Math.round((c - a) * s.res / tr)), zh = Math.max(1, Math.round((d - b) * s.res / tr));
+  const r = await s.im.readRasters({ window: [a, b, c, d], width: zw, height: zh, interleave: true });
+  const can = document.createElement('canvas'); can.width = can.height = 256;
+  const g = can.getContext('2d'), bild = g.createImageData(zw, zh), p = bild.data;
+  for (let i = 0, j = 0; i < r.length; i += 3, j += 4) {          // YCbCr -> RGB
+    const Y = r[i], cb = r[i + 1] - 128, cr = r[i + 2] - 128;
+    p[j] = Y + 1.402 * cr; p[j + 1] = Y - 0.344136 * cb - 0.714136 * cr; p[j + 2] = Y + 1.772 * cb; p[j + 3] = 255;
+  }
+  g.putImageData(bild, Math.round(zx0), Math.round(zy0));
+  return can;
+}
+
+// ---------- Fliegerbild 1917/18: Einpassung über Homographie ----------
+// Passpunkte: Bildpixel (u, v) im Scan 2048 px -> Breite, Länge (abgelesen im Esri-Bild)
+const FLIEGER = {
+  url: 'https://a.openbible.info/labs/ai-aerial-photos/images/plate005.jpg',
+  zuschnitt: [150, 165, 1900, 1415],
+  pp: [
+    [1624, 630, 31.780009, 35.233774],   // Haram, Nordwestecke
+    [1804, 971, 31.780228, 35.237023],   // Haram, Nordostecke
+    [1298.5, 1252.8, 31.776072, 35.237475], // Haram, Südostecke
+    [1113, 950, 31.775676, 35.234578],   // Haram, Südwestecke
+    [1442, 903, 31.778019, 35.235291],   // Felsendom, Mitte des Achtecks
+    [1191, 1058, 31.775949, 35.235582],  // Al-Aqsa, Kuppel
+    [445, 348, 31.772892, 35.22771],     // Stadtmauer, Südwestecke
+  ],
+};
+function homographie(paare) {
+  const P = paare.map(([u, v, la, lo]) => [u, v, lon2x(lo), lat2y(la)]);
+  const mu = [0, 0, 0, 0]; P.forEach(p => p.forEach((q, i) => mu[i] += q / P.length));
+  const su = Math.sqrt(P.reduce((s, p) => s + (p[0] - mu[0]) ** 2 + (p[1] - mu[1]) ** 2, 0) / P.length);
+  const sx = Math.sqrt(P.reduce((s, p) => s + (p[2] - mu[2]) ** 2 + (p[3] - mu[3]) ** 2, 0) / P.length);
+  const N = Array.from({ length: 8 }, () => new Array(9).fill(0));
+  for (const p of P) {
+    const u = (p[0] - mu[0]) / su, v = (p[1] - mu[1]) / su, X = (p[2] - mu[2]) / sx, Y = (p[3] - mu[3]) / sx;
+    for (const r of [[u, v, 1, 0, 0, 0, -X * u, -X * v, X], [0, 0, 0, u, v, 1, -Y * u, -Y * v, Y]])
+      for (let i = 0; i < 8; i++) { for (let j = 0; j < 8; j++) N[i][j] += r[i] * r[j]; N[i][8] += r[i] * r[8]; }
+  }
+  for (let i = 0; i < 8; i++) {
+    let m = i; for (let k = i + 1; k < 8; k++) if (Math.abs(N[k][i]) > Math.abs(N[m][i])) m = k;
+    [N[i], N[m]] = [N[m], N[i]];
+    for (let k = 0; k < 8; k++) if (k !== i) { const f = N[k][i] / N[i][i]; for (let j = i; j < 9; j++) N[k][j] -= f * N[i][j]; }
+  }
+  const h = N.map((r, i) => r[8] / r[i]);
+  return (u, v) => { u = (u - mu[0]) / su; v = (v - mu[1]) / su; const w = h[6] * u + h[7] * v + 1;
+    return [((h[0] * u + h[1] * v + h[2]) / w) * sx + mu[2], ((h[3] * u + h[4] * v + h[5]) / w) * sx + mu[3]]; };
+}
+function fliegerVorbereiten(q) {
+  const img = new Image();
+  img.onload = () => {
+    const H = homographie(FLIEGER.pp);
+    const [u0, v0, u1, v1] = FLIEGER.zuschnitt;
+    const ecken = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => H(u, v));
+    const mx0 = Math.min(...ecken.map(e => e[0])), mx1 = Math.max(...ecken.map(e => e[0]));
+    const my0 = Math.min(...ecken.map(e => e[1])), my1 = Math.max(...ecken.map(e => e[1]));
+    let welt = TILE * Math.pow(2, 18.3);
+    welt = Math.min(welt, 3200 / Math.max(mx1 - mx0, my1 - my0));
+    const can = document.createElement('canvas');
+    can.width = Math.ceil((mx1 - mx0) * welt); can.height = Math.ceil((my1 - my0) * welt);
+    const g = can.getContext('2d');
+    const P = (u, v) => { const [x, y] = H(u, v); return [(x - mx0) * welt, (y - my0) * welt]; };
+    const n = 24;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const a0 = u0 + (u1 - u0) * i / n, a1 = u0 + (u1 - u0) * (i + 1) / n, b0 = v0 + (v1 - v0) * j / n, b1 = v0 + (v1 - v0) * (j + 1) / n;
+      for (const tri of [[[a0, b0], [a1, b0], [a0, b1]], [[a1, b0], [a1, b1], [a0, b1]]]) {
+        const d = tri.map(([u, v]) => P(u, v));
+        const mx = (d[0][0] + d[1][0] + d[2][0]) / 3, my = (d[0][1] + d[1][1] + d[2][1]) / 3;
+        const dd = d.map(([x, y]) => { const l = Math.hypot(x - mx, y - my) || 1; return [x + (x - mx) / l * 0.8, y + (y - my) / l * 0.8]; });
+        const [[s1, t1], [s2, t2], [s3, t3]] = tri, [[X1, Y1], [X2, Y2], [X3, Y3]] = d;
+        const den = (s2 - s1) * (t3 - t1) - (s3 - s1) * (t2 - t1);
+        const m11 = ((X2 - X1) * (t3 - t1) - (X3 - X1) * (t2 - t1)) / den, m12 = ((X3 - X1) * (s2 - s1) - (X2 - X1) * (s3 - s1)) / den;
+        const m21 = ((Y2 - Y1) * (t3 - t1) - (Y3 - Y1) * (t2 - t1)) / den, m22 = ((Y3 - Y1) * (s2 - s1) - (Y2 - Y1) * (s3 - s1)) / den;
+        g.save(); g.beginPath(); g.moveTo(...dd[0]); g.lineTo(...dd[1]); g.lineTo(...dd[2]); g.closePath(); g.clip();
+        g.setTransform(m11, m21, m12, m22, X1 - m11 * s1 - m12 * t1, Y1 - m21 * s1 - m22 * t1);
+        g.drawImage(img, 0, 0); g.restore();
+      }
+    }
+    q.warp = { can, mx0, my0, mx1, my1 }; q.erfolge = 1; neuZeichnen();
+  };
+  img.onerror = () => { q.fehlerZahl = 9; q.erfolge = 0; hinweisPruefen(q); };
+  img.src = FLIEGER.url;
+}
 
 // ---------- Kachelspeicher ----------
 const speicher = new Map();
@@ -116,11 +230,16 @@ function kachel(q, z, x, y) {
   if (!e) {
     e = { bild: null, fehler: false };
     speicher.set(key, e);
-    const img = new Image();
-    if (q.gelaende) img.crossOrigin = 'anonymous';
-    img.onload = () => { e.bild = q.gelaende ? schummern(img) : img; q.erfolge = (q.erfolge || 0) + 1; neuZeichnen(); };
-    img.onerror = () => { e.fehler = true; q.fehlerZahl = (q.fehlerZahl || 0) + 1; hinweisPruefen(q); };
-    img.src = q.url(z, x, y);
+    if (q.lader) {
+      q.lader(z, x, y).then(b => { if (b) { e.bild = b; q.erfolge = (q.erfolge || 0) + 1; neuZeichnen(); } else e.leer = true; })
+        .catch(() => { e.fehler = true; q.fehlerZahl = (q.fehlerZahl || 0) + 1; hinweisPruefen(q); });
+    } else {
+      const img = new Image();
+      if (q.gelaende) img.crossOrigin = 'anonymous';
+      img.onload = () => { e.bild = q.gelaende ? schummern(img) : img; q.erfolge = (q.erfolge || 0) + 1; neuZeichnen(); };
+      img.onerror = () => { e.fehler = true; q.fehlerZahl = (q.fehlerZahl || 0) + 1; hinweisPruefen(q); };
+      img.src = q.url(z, x, y);
+    }
   }
   return e.bild;
 }
@@ -219,7 +338,10 @@ function zeichnen(t) {
       for (const r of ringe) { for (let i = 0; i < r.length; i += 2) { const X = r[i]*welt - x0, Y = r[i+1]*welt - y0; i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.closePath(); }
       g.fillStyle = gFarbe(n); g.fill('evenodd'); g.stroke();
     }
-  } else if (q.url) {
+  } else if (q.foto) {
+    if (q.warp) { const w = q.warp; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(w.can, w.mx0 * welt - x0, w.my0 * welt - y0, (w.mx1 - w.mx0) * welt, (w.my1 - w.my0) * welt); }
+  } else if (q.url || q.lader) {
     const tz = Math.max(0, Math.min(q.max, Math.round(ansicht.z + Math.log2(dpr))));
     const s = welt / (TILE * Math.pow(2, tz));           // Gerätepixel je Kachelpixel
     const kg = TILE * s;
@@ -338,6 +460,7 @@ fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconf
   })
   .catch(() => { wahl.innerHTML = '<option>nicht erreichbar</option>'; wb.fehlerZahl = 9; wb.erfolge = 0; hinweisPruefen(wb); });
 
+fliegerVorbereiten(QUELLEN.find(q => q.id === 'flieger'));
 window.addEventListener('resize', neuZeichnen);
 zuZiel('altstadt');
 </script>
