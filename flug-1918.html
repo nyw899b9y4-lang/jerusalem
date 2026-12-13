@@ -21,7 +21,8 @@
   .name .zu { display:none; font-size:12.5px; color:#e8dcc3; margin-top:2px; }
   .name.offen .zu { display:block; }
   .name.offen { z-index:3; background:rgba(18,15,11,.95); }
-  #kopf { position:absolute; left:10px; top:8px; right:10px; pointer-events:none; background:rgba(12,14,18,.84); border:1px solid #3a3127; border-radius:8px; padding:6px 10px 7px; }
+  #kopf { position:absolute; left:10px; top:8px; right:10px; pointer-events:none; background:#0e1014; border:1px solid #3a3127; border-radius:8px; padding:6px 10px 7px; z-index:5; }
+  @media (max-height:700px), (max-width:900px) { #kopf .unter { display:none; } #kopf h1 { font-size:17px; } }
   #kopf h1 { margin:0; font-size:21px; font-weight:normal; color:var(--gold); text-shadow:0 1px 3px #000; }
   #kopf .unter { color:#cdbd9e; font-size:13px; text-shadow:0 1px 2px #000; }
   #steuer { position:absolute; left:12px; bottom:12px; right:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
@@ -387,8 +388,9 @@ for (const t of TORE) {
   namenEbene.appendChild(d); t.el = d;
   const [e, n] = enu(t.lat, t.lon); t.p = [e, n, 0];
 }
+function kopfUnten() { const k = document.getElementById('kopf').getBoundingClientRect(), b = buehne.getBoundingClientRect(); return k.bottom - b.top + 4; }
 function namenSetzen() {
-  const belegt = [];
+  const belegt = [[0, 0, 1e5, kopfUnten()]];
   for (const t of TORE) {
     t.p[2] = hoehe(t.p[0], t.p[1]) + (t.hoch || 14);
     const q = ANZEIGE.namen && kam.modus !== 'fotograf' ? proj(t.p) : null;
@@ -431,7 +433,7 @@ function flugzeugZeichnen() {
   const r = 34 * DPR, hof = g.createRadialGradient(pm[0], pm[1], 0, pm[0], pm[1], r);
   hof.addColorStop(0, 'rgba(255,236,180,.55)'); hof.addColorStop(1, 'rgba(255,236,180,0)');
   if (!nah) { g.fillStyle = hof; g.beginPath(); g.arc(pm[0], pm[1], r, 0, 7); g.fill(); }
-  schild.style.display = nah ? 'none' : ''; schild.style.left = (pm[0] / DPR) + 'px'; schild.style.top = (pm[1] / DPR - 30) + 'px';
+  schild.style.display = nah || pm[1] / DPR - 52 < kopfUnten() ? 'none' : ''; schild.style.left = (pm[0] / DPR) + 'px'; schild.style.top = (pm[1] / DPR - 30) + 'px';
   schild.textContent = 'FA 304 · ' + Math.round(hoehe / 10) * 10 + ' m';
   const welt = ([x, y, z]) => { const X = x * S, Y = y * S; return [flug.pos[0] + X * c + Y * s, flug.pos[1] - X * s + Y * c, mitte[2] + z * S]; };
   const teile = FLUGZEUG.map(t => { const q = t.p.map(welt).map(proj); return q.some(x => !x) ? null : { q, f: t.f, z: q.reduce((a, x) => a + x[2], 0) / q.length }; }).filter(Boolean).sort((a, b) => b.z - a.z);
@@ -456,7 +458,7 @@ function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') retu
 function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
   const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
   const hoch = oben - b;
-  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.52], azimut: (flug.kurs + 180) % 360, neigung: 12, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: (flug.kurs + 180) % 360, neigung: 12, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
 }
 
 // ================= Anzeige der Station =================
@@ -548,8 +550,8 @@ function schritt(jetzt) {
     const k = flug.kurs * Math.PI / 180, oben = flugHoehe(flug.pos[2]), boden = hoehe(flug.pos[0], flug.pos[1]), hoch = oben - boden;
     const naechstes = WEG && WEG[wegIndex + 1] ? WEG[wegIndex + 1] : flug.pos;
     const voraus = Math.min(Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]) * 0.5, 1400);
-    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus, flug.pos[1] + Math.cos(k) * voraus, boden + hoch * 0.6];
-    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 12; kam.abstand = Math.max(2400, hoch * 1.5); kam.fov = 55; schmutzig = true;
+    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus, flug.pos[1] + Math.cos(k) * voraus, boden + hoch * 0.68];
+    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 12; kam.abstand = Math.max(2400, hoch * 1.45); kam.fov = 55; schmutzig = true;
   } else if (kam.modus === 'schulter') {   // dicht hinter und über dem Flugzeug, Blick 38° nach vorn unten
     const k = flug.kurs * Math.PI / 180, ne = 38 * Math.PI / 180, D = 1000;
     kam.ziel = [flug.pos[0] + Math.sin(k) * Math.cos(ne) * D, flug.pos[1] + Math.cos(k) * Math.cos(ne) * D, flugHoehe(flug.pos[2]) - Math.sin(ne) * D];
