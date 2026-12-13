@@ -349,7 +349,7 @@ function statikZeichnen() {
   const liste = [];
   for (const t of szene.tris) { const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3, k: 0, q, f: t.f }); }
   for (const a of AUFNAHMEN) if (a.sichtbar > 0 && a.img && a.img.complete && a.img.naturalWidth) for (const t of a.netz) {
-    const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3 - 3, k: 1, q, t, a });
+    const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3 - 45, k: 1, q, t, a });
   }
   for (const w of szene.waende) { const q = w.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: q.reduce((s, x) => s + x[2], 0) / 4 - 60, k: 2, q, f: w.f }); }
   for (const l of szene.linien) { const a = proj(l.a), b = proj(l.b); if (!a || !b) continue; liste.push({ z: (a[2] + b[2]) / 2 - (l.oben ? 62 : 1.5), k: 3, q: [a, b], f: l.f, w: l.breit }); }
