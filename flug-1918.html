@@ -68,7 +68,7 @@
     </div>
   </div>
   <aside id="seite">
-    <div id="station"><p class="leer">Das Flugzeug nähert sich der ersten Aufnahmestelle …</p></div>
+    <div id="station"><p class="leer">Zuerst nur die Stadtmauer, frei im Raum – mit ihren echten Höhen: Sie steigt und fällt mit dem (noch unsichtbaren) Gelände. Ziehen dreht, das Mausrad zoomt. Der Knopf links unten fügt Schritt für Schritt Gelände, Flugzeug und Fotos hinzu.</p></div>
     <div class="quelle">
       Fotos: Bayerische Fliegerabteilung 304, 1917/18; G. Dalman, <i>Hundert deutsche Fliegerbilder aus Palästina</i> (Gütersloh 1925) · Scans und KI-Lesebilder: <a href="https://www.openbible.info/labs/ai-aerial-photos/" target="_blank" rel="noopener">openbible.info</a> (CC0) · Originale: Bayerisches Hauptstaatsarchiv (CC0).<br>
       Dalmans Texte: eigene Übersetzung aus der englischen Fassung von openbible.info (dort aus dem deutschen Druck übertragen), nicht Dalmans Wortlaut.<br>
@@ -310,7 +310,8 @@ const buehne = document.getElementById('buehne');
 let W = 0, Hh = 0, DPR = 1;
 const UEBERSICHT = { ziel: [0, 900, 2100], azimut: 205, neigung: 21, abstand: 6800, fov: 55 };
 const kam = { ...JSON.parse(JSON.stringify(UEBERSICHT)), modus: 'mit', oben: null, pos: null, auto: false };
-kam.azimut = 180;
+const ALTSTADT = { ziel: [60, -40, 755], azimut: 180, neigung: 34, abstand: 2000, fov: 50 };
+Object.assign(kam, JSON.parse(JSON.stringify(ALTSTADT)), { modus: 'frei' });
 let kamZiel = null;   // für weiche Kamerafahrten
 function groesse() {
   const r = buehne.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -346,17 +347,17 @@ function proj(p) {
 
 // ================= Zeichnen =================
 let schmutzig = true;
-const ANZEIGE = { namen: true };
+const ANZEIGE = { namen: true, stufe: 0 };   // 0 = nur Mauer, 1 = + Gelände und Namen, 2 = + Flugzeug und Fotos
 function statikZeichnen() {
   B = kamBasis();
   gs.setTransform(1, 0, 0, 1, 0, 0); gs.clearRect(0, 0, W, Hh);
   const liste = [];
-  for (const t of szene.tris) { const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3, k: 0, q, f: t.f }); }
+  if (ANZEIGE.stufe >= 1) for (const t of szene.tris) { const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3, k: 0, q, f: t.f }); }
   for (const a of AUFNAHMEN) if (a.sichtbar > 0 && a.img && a.img.complete && a.img.naturalWidth) for (const t of a.netz) {
     const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3 - 140, k: 1, q, t, a });
   }
   for (const w of szene.waende) { const q = w.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: q.reduce((s, x) => s + x[2], 0) / 4 - 220, k: 2, q, f: w.f }); }
-  for (const l of szene.linien) { const a = proj(l.a), b = proj(l.b); if (!a || !b) continue; liste.push({ z: (a[2] + b[2]) / 2 - (l.oben ? 222 : 1.5), k: 3, q: [a, b], f: l.f, w: l.breit }); }
+  for (const l of szene.linien) { if (!l.oben && ANZEIGE.stufe < 1) continue; const a = proj(l.a), b = proj(l.b); if (!a || !b) continue; liste.push({ z: (a[2] + b[2]) / 2 - (l.oben ? 222 : 1.5), k: 3, q: [a, b], f: l.f, w: l.breit }); }
   liste.sort((x, y) => y.z - x.z);
   for (const e of liste) {
     if (e.k === 0) { gs.fillStyle = e.f; gs.strokeStyle = e.f; gs.lineWidth = 1; gs.beginPath(); gs.moveTo(e.q[0][0], e.q[0][1]); gs.lineTo(e.q[1][0], e.q[1][1]); gs.lineTo(e.q[2][0], e.q[2][1]); gs.closePath(); gs.fill(); gs.stroke(); }
@@ -395,7 +396,7 @@ function namenSetzen() {
   for (const id of ['bNaechste', 'kompass']) { const r = document.getElementById(id).getBoundingClientRect(); if (r.width) belegt.push([r.left - bb.left - 4, r.top - bb.top - 4, r.right - bb.left + 4, r.bottom - bb.top + 4]); }
   for (const t of TORE) {
     t.p[2] = hoehe(t.p[0], t.p[1]) + (t.hoch || 14);
-    const q = ANZEIGE.namen && kam.modus !== 'fotograf' ? proj(t.p) : null;
+    const q = ANZEIGE.namen && ANZEIGE.stufe >= 1 && kam.modus !== 'fotograf' ? proj(t.p) : null;
     if (!q || q[0] < 0 || q[0] > W || q[1] < 0 || q[1] > Hh) { t.el.style.display = 'none'; continue; }
     const x = q[0] / DPR, y = q[1] / DPR, b = 8 + t.de.length * 6.6, h = 22;
     const kasten = [x - b / 2, y - h - 6, x + b / 2, y - 6];
@@ -542,7 +543,7 @@ let letzte = performance.now();
 const TEMPO = 260;   // m/s im Zeitraffer (echtes Flugzeug etwa 40 m/s)
 function schritt(jetzt) {
   const dt = Math.min(0.1, (jetzt - letzte) / 1000); letzte = jetzt;
-  if (flug.laeuft && WEG) {
+  if (flug.laeuft && WEG && ANZEIGE.stufe >= 2) {
     if (flug.phase === 'flug') {
       const ziel = WEG[wegIndex + 1];
       if (!ziel) flug.phase = 'aufnahme';
@@ -573,7 +574,7 @@ function schritt(jetzt) {
     schmutzig = true;
     if (Math.abs(kamZiel.abstand - kam.abstand) < 2 && Math.abs(kamZiel.azimut - kam.azimut) < 0.05) kamZiel = null;
   }
-  if (kam.modus === 'mit') {
+  if (kam.modus === 'mit' && ANZEIGE.stufe >= 2) {
     // wie die Aufnahmeansicht, aber laufend hinter dem Flugzeug: Flugzeug, Lot und Boden voraus im Bild
     const k = flug.kurs * Math.PI / 180, oben = flugHoehe(flug.pos[2]), boden = hoehe(flug.pos[0], flug.pos[1]), hoch = oben - boden;
     // genordet: Kamera im Süden, Blick nach Norden; Blickpunkt zwischen Flugzeug und nächster Fotoposition
@@ -595,7 +596,7 @@ function schritt(jetzt) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, Hh); g.drawImage(statik, 0, 0);
   B = kamBasis();
   // Sichtkegel der letzten Aufnahme
-  for (const a of AUFNAHMEN) if (a.zeigeKegel && kam.modus !== 'fotograf') {
+  for (const a of AUFNAHMEN) if (a.zeigeKegel && kam.modus !== 'fotograf' && ANZEIGE.stufe >= 2) {
     const st = stationsPunkt(a), oben = proj([st[0], st[1], flugHoehe(st[2])]);
     const ecken = a.ecken.map(([e, n]) => proj([e, n, hoehe(e, n) + 2]));
     if (oben && ecken.every(Boolean)) {
@@ -604,14 +605,21 @@ function schritt(jetzt) {
       ecken.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
     }
   }
-  if (kam.modus !== 'fotograf') flugzeugZeichnen(); else schild.style.display = 'none';
+  if (kam.modus !== 'fotograf' && ANZEIGE.stufe >= 2) flugzeugZeichnen(); else schild.style.display = 'none';
   requestAnimationFrame(schritt);
 }
 
 // ================= Bedienung =================
 function knopfLauf() { flug.laeuft = !flug.laeuft; document.getElementById('bLauf').textContent = flug.laeuft ? '❚❚ Anhalten' : '▶ Weiter'; }
 document.getElementById('bLauf').onclick = knopfLauf;
-document.getElementById('bNaechste').onclick = () => { if (flug.phase === 'aufnahme') zurNaechsten(); };
+const KNOPF_TEXT = ['Weiter: Gelände ⏭', 'Weiter: Flugzeug und erste Fotoposition ⏭', 'Nächste Fotoposition ⏭'];
+function knopfText() { document.getElementById('bNaechste').textContent = KNOPF_TEXT[Math.min(2, ANZEIGE.stufe)]; }
+document.getElementById('bNaechste').onclick = () => {
+  if (ANZEIGE.stufe === 0) { ANZEIGE.stufe = 1; schmutzig = true; }
+  else if (ANZEIGE.stufe === 1) { ANZEIGE.stufe = 2; flugStart(); kam.modus = 'mit'; schmutzig = true; }
+  else if (flug.phase === 'aufnahme') zurNaechsten();
+  knopfText();
+};
 function modusKnopf(id) { for (const k of ['bFoto', 'bUeber', 'bMit', 'bSchulter']) document.getElementById(k).classList.toggle('an', k === id); }
 document.getElementById('bUeber').onclick = () => { kam.auto = true; kamFahrt(UEBERSICHT); schmutzig = true; };
 document.getElementById('bFoto').onclick = () => {
@@ -653,7 +661,7 @@ document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG =
 window.addEventListener('resize', groesse);
 
 // ================= Start =================
-szeneBauen(); groesse(); flugStart(); requestAnimationFrame(schritt);
+szeneBauen(); groesse(); knopfText(); requestAnimationFrame(schritt);
 gelaendeLaden().then(() => { szeneBauen(); schmutzig = true; }).catch(() => console.info('Gelände: Ersatzraster wird verwendet'));
 </script>
 </body>
