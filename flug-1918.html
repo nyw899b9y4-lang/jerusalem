@@ -25,7 +25,7 @@
   @media (max-height:700px), (max-width:900px) { #kopf .unter { display:none; } #kopf h1 { font-size:17px; } }
   #kopf h1 { margin:0; font-size:21px; font-weight:normal; color:var(--gold); text-shadow:0 1px 3px #000; }
   #kopf .unter { color:#cdbd9e; font-size:13px; text-shadow:0 1px 2px #000; }
-  #steuer { position:absolute; left:12px; bottom:12px; right:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  #steuer { position:absolute; left:12px; bottom:12px; right:12px; z-index:5; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   button { font:inherit; font-size:13.5px; color:var(--text); background:rgba(42,34,26,.92); border:1px solid #5d4a33; border-radius:6px; padding:5px 10px; cursor:pointer; }
   button.an { background:#6b5130; border-color:var(--gold); color:#fff4dc; }
   #blitz { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
@@ -36,6 +36,7 @@
   .bildbox img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transition:opacity 1.6s ease; }
   .bildwahl { display:flex; gap:6px; margin:8px 0 2px; flex-wrap:wrap; }
   .bildnote { font-size:12px; color:var(--leise); margin-bottom:12px; }
+  .bildnote a { color:#d6c08f; }
   .dalman { border-top:1px solid var(--linie); padding-top:10px; }
   .dalman .zeile { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
   .dalman .zeile b { font-weight:normal; color:var(--gold); }
@@ -58,14 +59,9 @@
       <div class="unter"><span class="he" lang="he" dir="rtl">חוֹמוֹת יְרוּשָׁלַיִם</span> <i>Chomót Jeruschalájim</i>, „die Mauern Jerusalems“ – Stadtmauer und Gelände im Raum; das Flugzeug nimmt die Bilder dort auf, wo sie entstanden sind.</div>
     </div>
     <div id="steuer">
-      <button id="bLauf">❚❚ Anhalten</button>
-      <button id="bNaechste">⏭ Nächste Aufnahme</button>
-      <button id="bMit">Mitfliegen</button>
-      <button id="bSchulter">Über die Schulter</button>
-      <button id="bFoto">Blick des Fotografen</button>
-      <button id="bUeber" class="an">Übersicht</button>
-      <button id="bNamen" class="an">Namen</button>
-      <button id="bHoehe">Höhe gestaucht</button>
+      <button id="bNaechste">Nächste Fotoposition ⏭</button>
+      <span style="display:none"><button id="bLauf">❚❚ Anhalten</button><button id="bMit" class="an">Mitfliegen</button><button id="bSchulter">Über die Schulter</button>
+      <button id="bFoto">Blick des Fotografen</button><button id="bUeber">Übersicht</button><button id="bNamen" class="an">Namen</button><button id="bHoehe" class="an">Höhe gestaucht</button></span>
     </div>
   </div>
   <aside id="seite">
@@ -244,7 +240,7 @@ async function gelaendeLaden() {
 }
 
 // ================= Szene aufbauen =================
-let UEBERHOEHUNG = 1;   // nur für die Flughöhe: 1 = maßstäblich
+let UEBERHOEHUNG = 4;   // nur für die Flughöhe: 1 = maßstäblich, 4 = gestaucht (Standard)
 let szene = null;
 function szeneBauen() {
   const tris = [], linien = [], waende = [];
@@ -309,7 +305,7 @@ const statik = document.createElement('canvas'), gs = statik.getContext('2d');
 const buehne = document.getElementById('buehne');
 let W = 0, Hh = 0, DPR = 1;
 const UEBERSICHT = { ziel: [0, 900, 2100], azimut: 205, neigung: 21, abstand: 6800, fov: 55 };
-const kam = { ...JSON.parse(JSON.stringify(UEBERSICHT)), modus: 'frei', oben: null, pos: null, auto: true };
+const kam = { ...JSON.parse(JSON.stringify(UEBERSICHT)), modus: 'mit', oben: null, pos: null, auto: false };
 let kamZiel = null;   // für weiche Kamerafahrten
 function groesse() {
   const r = buehne.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -448,12 +444,15 @@ function stationsPunkt(a) {
   if (!a.hoeheMeer) a.hoeheMeer = Math.round(boden + a.breiteM * 0.50 / 0.18);   // 50 cm Brennweite, Platte 18 cm
   return [a.mitte[0], a.mitte[1], a.hoeheMeer];
 }
-function wegpunkte() {
-  const s1 = stationsPunkt(AUFNAHMEN[0]), s2 = stationsPunkt(AUFNAHMEN[1]);
-  return [[s1[0] - 600, s1[1] + 4500, s1[2]], s1, s2, [s2[0] + 900, s2[1] - 4200, s2[2]]];
+let WEG = null, wegIndex = 0, WEG_ST = [];   // WEG_ST[i]: Nummer der Aufnahme am Wegpunkt i oder null
+function flugStart() {   // Anflug von Norden zur ersten Fotoposition
+  const s1 = stationsPunkt(AUFNAHMEN[0]);
+  WEG = [[s1[0] - 500, s1[1] + 3800, s1[2]], s1]; WEG_ST = [null, 0]; wegIndex = 0; flug.pos = WEG[0].slice(); flug.phase = 'flug';
 }
-let WEG = null, wegIndex = 0;
-function flugStart() { WEG = wegpunkte(); wegIndex = 0; flug.pos = WEG[0].slice(); flug.phase = 'flug'; if (kam.auto) kamFahrt(UEBERSICHT); }
+function zurNaechsten() {   // von der aktuellen Stelle zur nächsten Fotoposition
+  const k = (flug.letzte + 1) % AUFNAHMEN.length, z = stationsPunkt(AUFNAHMEN[k]);
+  WEG = [flug.pos.slice(), z]; WEG_ST = [null, k]; wegIndex = 0; flug.phase = 'flug'; flug.laeuft = true;
+}
 function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') return; kam.modus = 'frei'; modusKnopf('bUeber'); kamZiel = JSON.parse(JSON.stringify(z)); }
 function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
   const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
@@ -467,20 +466,10 @@ function stationZeigen(a) {
   a.stufe = 0;
   stEl.innerHTML = `<h2>Aufnahme ${AUFNAHMEN.indexOf(a) + 1} · ${a.titel}</h2>
     <div class="fakten">${a.tafel} bei Dalman · ${a.fakten} · Bildbreite am Boden etwa ${Math.round(a.breiteM / 10) * 10} m${a.id === 5 ? ' · geschätzte Höhe ' + a.hoeheMeer.toLocaleString('de-DE') + ' m' : ''}</div>
-    <div class="bildbox"><img class="b-orig" src="${a.orig}" alt="Originalaufnahme ${a.tafel}"><img class="b-ki" src="${a.ki}" alt="KI-Lesebild ${a.tafel}" style="opacity:0"></div>
-    <div class="bildwahl"><button class="w-orig an">Originalaufnahme</button><button class="w-ki">KI-Lesebild</button><button class="w-wdh">↺ Aufnahme wiederholen</button></div>
-    <div class="bildnote n-orig">Schwarz-weißer Scan aus dem gedruckten Buch von 1925 – das historische Zeugnis.</div>
-    <div class="bildnote n-ki" style="display:none">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Maßgeblich bleibt das Original.</div>
+    <div class="bildbox"><img class="b-ki" src="${a.ki}" alt="KI-Lesebild ${a.tafel}"></div>
+    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Das schwarz-weiße Original liegt links ortsgetreu im Gelände; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
     <div class="dalman"><div class="zeile"><button class="tiefer" title="vertiefen">ⓘ</button><b>Dalman erzählt</b><span class="stufe">kurz</span></div><div class="text">${a.text[0]}</div>
     <div class="stufe" style="margin-top:4px"><a href="${a.link}" target="_blank" rel="noopener">${a.tafel} bei openbible.info</a></div></div>`;
-  const orig = stEl.querySelector('.b-orig'), ki = stEl.querySelector('.b-ki');
-  const wo = stEl.querySelector('.w-orig'), wk = stEl.querySelector('.w-ki');
-  const zeig = was => { orig.style.opacity = was === 'ki' ? 0 : 1; ki.style.opacity = was === 'ki' ? 1 : 0; wo.classList.toggle('an', was !== 'ki'); wk.classList.toggle('an', was === 'ki');
-    stEl.querySelector('.n-orig').style.display = was === 'ki' ? 'none' : ''; stEl.querySelector('.n-ki').style.display = was === 'ki' ? '' : 'none'; };
-  wo.onclick = () => { clearTimeout(a.wechsel); zeig('orig'); };
-  wk.onclick = () => { clearTimeout(a.wechsel); zeig('ki'); };
-  stEl.querySelector('.w-wdh').onclick = () => aufnahmeWiederholen(a);
-  clearTimeout(a.wechsel); a.wechsel = setTimeout(() => zeig('ki'), 9000);   // gestaffelt: erst Original, dann KI-Lesebild
   const knopf = stEl.querySelector('.tiefer'), text = stEl.querySelector('.text'), stufe = stEl.querySelector('.zeile .stufe');
   const namen = ['kurz', 'mehr', 'ganzer Text'];
   knopf.onclick = () => {
@@ -504,8 +493,7 @@ function ausloesen(a) {
 }
 function aufnahmeWiederholen(a) {
   const k = AUFNAHMEN.indexOf(a);
-  WEG = wegpunkte(); wegIndex = k; flug.pos = (k === 0 ? WEG[0] : WEG[1]).slice();
-  a.sichtbar = 0; a.zeigeKegel = 0; flug.phase = 'flug'; schmutzig = true; kam.auto = true; kamFahrt(UEBERSICHT);
+  a.sichtbar = 0; a.zeigeKegel = 0; schmutzig = true;
   if (!flug.laeuft) knopfLauf();
 }
 for (const a of AUFNAHMEN) { a.img = new Image(); a.img.onload = () => { schmutzig = true; }; a.img.src = a.orig; a.sichtbar = 0; }
@@ -517,19 +505,19 @@ function schritt(jetzt) {
   if (flug.laeuft && WEG) {
     if (flug.phase === 'flug') {
       const ziel = WEG[wegIndex + 1];
-      if (!ziel) { flugStart(); for (const a of AUFNAHMEN) a.zeigeKegel = 0; }
+      if (!ziel) flug.phase = 'aufnahme';
       else {
         const d = [ziel[0] - flug.pos[0], ziel[1] - flug.pos[1], ziel[2] - flug.pos[2]], L = Math.hypot(...d), sch = TEMPO * dt;
         const kursZiel = (Math.atan2(d[0], d[1]) * 180 / Math.PI + 360) % 360;
         let dk = ((kursZiel - flug.kurs + 540) % 360) - 180; flug.kurs = (flug.kurs + Math.max(-60 * dt, Math.min(60 * dt, dk)) + 360) % 360;
         if (L <= sch) {
           flug.pos = ziel.slice(); wegIndex++;
-          if (wegIndex === 1 || wegIndex === 2) ausloesen(AUFNAHMEN[wegIndex - 1]);   // Wegpunkte 1 und 2 sind die Aufnahmestellen
+          if (WEG_ST[wegIndex] != null) ausloesen(AUFNAHMEN[WEG_ST[wegIndex]]);
         } else flug.pos = flug.pos.map((v, i) => v + d[i] / L * sch);
       }
     } else if (flug.phase === 'aufnahme') {
       flug.warten += dt;
-      if (flug.warten > 14) { flug.phase = 'flug'; if (kam.auto) kamFahrt(UEBERSICHT); }
+      // bleibt stehen, bis „Nächste Fotoposition“ gedrückt wird
     }
   }
   // Fotos einblenden
@@ -577,10 +565,7 @@ function schritt(jetzt) {
 // ================= Bedienung =================
 function knopfLauf() { flug.laeuft = !flug.laeuft; document.getElementById('bLauf').textContent = flug.laeuft ? '❚❚ Anhalten' : '▶ Weiter'; }
 document.getElementById('bLauf').onclick = knopfLauf;
-document.getElementById('bNaechste').onclick = () => {
-  const k = (flug.letzte + 1) % AUFNAHMEN.length, a = AUFNAHMEN[k];
-  WEG = WEG || wegpunkte(); wegIndex = k + 1; flug.pos = stationsPunkt(a).slice(); kam.auto = true; ausloesen(a); schmutzig = true;
-};
+document.getElementById('bNaechste').onclick = () => { if (flug.phase === 'aufnahme') zurNaechsten(); };
 function modusKnopf(id) { for (const k of ['bFoto', 'bUeber', 'bMit', 'bSchulter']) document.getElementById(k).classList.toggle('an', k === id); }
 document.getElementById('bUeber').onclick = () => { kam.auto = true; kamFahrt(UEBERSICHT); schmutzig = true; };
 document.getElementById('bFoto').onclick = () => {
