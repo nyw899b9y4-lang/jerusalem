@@ -456,7 +456,7 @@ function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') retu
 function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
   const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
   const hoch = oben - b;
-  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.45], azimut: (flug.kurs + 180) % 360, neigung: 14, abstand: Math.max(2600, hoch * 1.55 + a.breiteM * 0.6), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.52], azimut: (flug.kurs + 180) % 360, neigung: 12, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
 }
 
 // ================= Anzeige der Station =================
@@ -546,9 +546,10 @@ function schritt(jetzt) {
   if (kam.modus === 'mit') {
     // wie die Aufnahmeansicht, aber laufend hinter dem Flugzeug: Flugzeug, Lot und Boden voraus im Bild
     const k = flug.kurs * Math.PI / 180, oben = flugHoehe(flug.pos[2]), boden = hoehe(flug.pos[0], flug.pos[1]), hoch = oben - boden;
-    const voraus = hoch * 0.25;
-    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus, flug.pos[1] + Math.cos(k) * voraus, boden + hoch * 0.45];
-    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 14; kam.abstand = Math.max(2600, hoch * 1.55 + 900); kam.fov = 55; schmutzig = true;
+    const naechstes = WEG && WEG[wegIndex + 1] ? WEG[wegIndex + 1] : flug.pos;
+    const voraus = Math.min(Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]) * 0.5, 1400);
+    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus, flug.pos[1] + Math.cos(k) * voraus, boden + hoch * 0.6];
+    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 12; kam.abstand = Math.max(2400, hoch * 1.5); kam.fov = 55; schmutzig = true;
   } else if (kam.modus === 'schulter') {   // dicht hinter und über dem Flugzeug, Blick 38° nach vorn unten
     const k = flug.kurs * Math.PI / 180, ne = 38 * Math.PI / 180, D = 1000;
     kam.ziel = [flug.pos[0] + Math.sin(k) * Math.cos(ne) * D, flug.pos[1] + Math.cos(k) * Math.cos(ne) * D, flugHoehe(flug.pos[2]) - Math.sin(ne) * D];
