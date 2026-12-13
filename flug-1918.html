@@ -188,6 +188,7 @@ for (const a of AUFNAHMEN) {
   a.breiteM = breite;
   const oben = a.boden(uc, v0);
   a.obenRicht = [oben[0] - a.mitte[0], oben[1] - a.mitte[1]];   // Bildoberkante zeigt dorthin
+  a.blick = (Math.atan2(a.obenRicht[0], a.obenRicht[1]) * 180 / Math.PI + 360) % 360;   // Peilung „nach vorn“ im Foto
 }
 
 // ================= Gelände =================
@@ -309,6 +310,7 @@ const buehne = document.getElementById('buehne');
 let W = 0, Hh = 0, DPR = 1;
 const UEBERSICHT = { ziel: [0, 900, 2100], azimut: 205, neigung: 21, abstand: 6800, fov: 55 };
 const kam = { ...JSON.parse(JSON.stringify(UEBERSICHT)), modus: 'mit', oben: null, pos: null, auto: false };
+kam.azimut = 180;
 let kamZiel = null;   // für weiche Kamerafahrten
 function groesse() {
   const r = buehne.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -461,7 +463,7 @@ function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') retu
 function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
   const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
   const hoch = oben - b;
-  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: 180, neigung: 22, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: (a.blick + 180) % 360, neigung: 22, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
 }
 
 // ================= Anzeige der Station =================
@@ -470,12 +472,12 @@ function stationZeigen(a) {
   a.stufe = 0;
   stEl.innerHTML = `<h2>Aufnahme ${AUFNAHMEN.indexOf(a) + 1} · ${a.titel}</h2>
     <div class="fakten">${a.tafel} bei Dalman · ${a.fakten} · Bildbreite am Boden etwa ${Math.round(a.breiteM / 10) * 10} m${a.id === 5 ? ' · geschätzte Höhe ' + a.hoeheMeer.toLocaleString('de-DE') + ' m' : ''}</div>
-    <div class="bildbox" style="aspect-ratio:1/1"><canvas class="b-ki" width="900" height="900" style="width:100%;height:100%;display:block"></canvas><div class="nordpfeil">N ↑</div></div>
-    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Hier genordet gedreht wie die Szene. Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
+    <div class="bildbox" style="aspect-ratio:1/1"><canvas class="b-ki" width="900" height="900" style="width:100%;height:100%;display:block"></canvas></div>
+    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Ausgerichtet wie die Aufnahme; die Szene blickt in dieselbe Richtung (Kompass beachten). Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
     <div class="dalman"><div class="zeile"><button class="tiefer" title="vertiefen">ⓘ</button><b>Dalman erzählt</b><span class="stufe">kurz</span></div><div class="text">${a.text[0]}</div>
     <div class="stufe" style="margin-top:4px"><a href="${a.link}" target="_blank" rel="noopener">${a.tafel} bei openbible.info</a></div></div>`;
   // Bild so drehen, dass Norden oben liegt: Bildoberkante zeigt nach Peilung β -> um β im Uhrzeigersinn drehen
-  const beta = Math.atan2(a.obenRicht[0], a.obenRicht[1]);
+  const beta = 0;   // ungedreht: so ausgerichtet wie die Aufnahme und die Szene
   const cv = stEl.querySelector('.b-ki'), ki = new Image();
   ki.onload = () => {
     const c = cv.getContext('2d'), w = ki.naturalWidth, h = ki.naturalHeight;
@@ -571,8 +573,13 @@ function schritt(jetzt) {
     const naechstes = WEG && WEG[wegIndex + 1] ? WEG[wegIndex + 1] : flug.pos;
     const mx = (flug.pos[0] + naechstes[0]) / 2, my = (flug.pos[1] + naechstes[1]) / 2;
     const weite = Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]);
-    kam.ziel = [mx, my - hoch * 0.1, hoehe(mx, my) + hoch * 0.55];
-    kam.azimut = 180; kam.neigung = 22; kam.abstand = Math.max(2400, hoch * 1.45 + weite * 0.9); kam.fov = 55; schmutzig = true;
+    // Blickrichtung wie die Aufnahme, auf die das Flugzeug zufliegt (bzw. an der es steht): Bildoberkante = vorn
+    const kZiel = WEG_ST[wegIndex + 1] != null ? WEG_ST[wegIndex + 1] : Math.max(0, flug.letzte);
+    const sollAz = (AUFNAHMEN[kZiel].blick + 180) % 360;
+    const dAz = ((sollAz - kam.azimut + 540) % 360) - 180; kam.azimut = (kam.azimut + dAz * Math.min(1, dt * 1.2) + 360) % 360;
+    const az = kam.azimut * Math.PI / 180;
+    kam.ziel = [mx + Math.sin(az) * hoch * 0.1, my + Math.cos(az) * hoch * 0.1, hoehe(mx, my) + hoch * 0.55];
+    kam.neigung = 22; kam.abstand = Math.max(2400, hoch * 1.45 + weite * 0.9); kam.fov = 55; schmutzig = true;
   } else if (kam.modus === 'schulter') {   // dicht hinter und über dem Flugzeug, Blick 38° nach vorn unten
     const k = flug.kurs * Math.PI / 180, ne = 38 * Math.PI / 180, D = 1000;
     kam.ziel = [flug.pos[0] + Math.sin(k) * Math.cos(ne) * D, flug.pos[1] + Math.cos(k) * Math.cos(ne) * D, flugHoehe(flug.pos[2]) - Math.sin(ne) * D];
