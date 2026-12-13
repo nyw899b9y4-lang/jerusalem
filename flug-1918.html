@@ -457,6 +457,11 @@ function anflug(k, laenge) {
   const a = AUFNAHMEN[k], z = stationsPunkt(a), b = a.blick * Math.PI / 180;
   return [[z[0] - Math.sin(b) * laenge, z[1] - Math.cos(b) * laenge, z[2]], z];
 }
+function springeZu(k) {   // ohne Animation: Flugzeug steht sofort an der Fotoposition, in Bildrichtung
+  const a = AUFNAHMEN[k];
+  flug.pos = stationsPunkt(a).slice(); flug.kurs = a.blick; WEG = [flug.pos.slice()]; WEG_ST = [k]; wegIndex = 0;
+  kam.modus = 'mit'; flug.laeuft = false; ausloesen(a);
+}
 function flugStart() {
   const [vor, z] = anflug(0, 2200);
   WEG = [vor, z]; WEG_ST = [null, 0]; wegIndex = 0; flug.pos = vor.slice(); flug.kurs = AUFNAHMEN[0].blick; flug.phase = 'flug';
@@ -524,10 +529,8 @@ function kompassZeichnen() {
 const blitz = document.getElementById('blitz');
 function ausloesen(a) {
   flug.phase = 'aufnahme'; flug.warten = 0;
-  blitz.style.transition = 'none'; blitz.style.opacity = 0.75;
-  requestAnimationFrame(() => { blitz.style.transition = 'opacity .9s ease'; blitz.style.opacity = 0; });
   for (const b of AUFNAHMEN) b.zeigeKegel = 0;
-  a.zeigeKegel = 1; a.sichtbar = 0.01; a.einblend = performance.now();
+  a.zeigeKegel = 1; a.sichtbar = 0.92; a.einblend = 0; schmutzig = true;   // ohne Animation: sofort da
   flug.letzte = AUFNAHMEN.indexOf(a);
   if (kam.auto) kamFahrt(bodenBlick(a));
   stationZeigen(a);
@@ -583,7 +586,7 @@ function schritt(jetzt) {
     const weite = Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]);
     // Blickrichtung wie die Aufnahme, auf die das Flugzeug zufliegt (bzw. an der es steht): Bildoberkante = vorn
     const sollAz = (flug.kurs + 180) % 360;   // hinter dem Flugzeug, Blick in Flugrichtung (= Bildoberkante an der Fotoposition)
-    const dAz = ((sollAz - kam.azimut + 540) % 360) - 180; kam.azimut = (kam.azimut + dAz * Math.min(1, dt * 1.2) + 360) % 360;
+    kam.azimut = sollAz;
     const az = kam.azimut * Math.PI / 180;
     kam.ziel = [mx + Math.sin(az) * hoch * 0.1, my + Math.cos(az) * hoch * 0.1, hoehe(mx, my) + hoch * 0.55];
     kam.neigung = 22; kam.abstand = Math.max(2400, hoch * 1.45 + weite * 0.9); kam.fov = 55; schmutzig = true;
@@ -616,8 +619,7 @@ const KNOPF_TEXT = ['Weiter: Gelände ⏭', 'Weiter: Flugzeug und erste Fotoposi
 function knopfText() { document.getElementById('bNaechste').textContent = KNOPF_TEXT[Math.min(2, ANZEIGE.stufe)]; }
 document.getElementById('bNaechste').onclick = () => {
   if (ANZEIGE.stufe === 0) { ANZEIGE.stufe = 1; schmutzig = true; }
-  else if (ANZEIGE.stufe === 1) { ANZEIGE.stufe = 2; flugStart(); kam.modus = 'mit'; schmutzig = true; }
-  else if (flug.phase === 'aufnahme') zurNaechsten();
+  else { ANZEIGE.stufe = 2; springeZu(ANZEIGE.erste ? (flug.letzte + 1) % AUFNAHMEN.length : 0); ANZEIGE.erste = true; }
   knopfText();
 };
 function modusKnopf(id) { for (const k of ['bFoto', 'bUeber', 'bMit', 'bSchulter']) document.getElementById(k).classList.toggle('an', k === id); }
