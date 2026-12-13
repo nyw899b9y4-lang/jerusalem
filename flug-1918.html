@@ -59,6 +59,7 @@
     <div id="steuer">
       <button id="bLauf">❚❚ Anhalten</button>
       <button id="bNaechste">⏭ Nächste Aufnahme</button>
+      <button id="bMit">Mitfliegen</button>
       <button id="bFoto">Blick des Fotografen</button>
       <button id="bUeber" class="an">Übersicht</button>
       <button id="bNamen" class="an">Namen</button>
@@ -71,7 +72,7 @@
       Fotos: Bayerische Fliegerabteilung 304, 1917/18; G. Dalman, <i>Hundert deutsche Fliegerbilder aus Palästina</i> (Gütersloh 1925) · Scans und KI-Lesebilder: <a href="https://www.openbible.info/labs/ai-aerial-photos/" target="_blank" rel="noopener">openbible.info</a> (CC0) · Originale: Bayerisches Hauptstaatsarchiv (CC0).<br>
       Dalmans Texte: eigene Übersetzung aus der englischen Fassung von openbible.info (dort aus dem deutschen Druck übertragen), nicht Dalmans Wortlaut.<br>
       Stadtmauer und Tore: © OpenStreetMap-Mitwirkende (ODbL) · Gelände: Terrain Tiles auf AWS (Mapzen, SRTM u. a.) · Einpassung der Fotos: eigene, an Passpunkten im Esri-Satellitenbild.<br>
-      Das Flugzeug ist ein Symbol, 30-fach vergrößert; der Flugweg zwischen den Aufnahmen ist nachgestellt.
+      Das Flugzeug ist ein Symbol, stark vergrößert (mindestens 30-fach); der Flugweg zwischen den Aufnahmen ist nachgestellt.
     </div>
   </aside>
 </div>
@@ -413,13 +414,28 @@ const FLUGZEUG = (() => {
   ];
 })();
 const flug = { pos: [0, 4000, 5000], kurs: 180, phase: 'flug', letzte: -1, laeuft: true, warten: 0 };
+const schild = document.createElement('div'); schild.className = 'name'; schild.style.pointerEvents = 'none'; document.getElementById('namen').appendChild(schild);
 function flugzeugZeichnen() {
   const c = Math.cos(flug.kurs * Math.PI / 180), s = Math.sin(flug.kurs * Math.PI / 180);
-  const hoehe = flug.pos[2];
-  const welt = ([x, y, z]) => { const X = x * S_FLUG, Y = y * S_FLUG; return [flug.pos[0] + X * c + Y * s, flug.pos[1] - X * s + Y * c, flugHoehe(hoehe) + z * S_FLUG]; };
+  const hoehe = flug.pos[2], mitte = [flug.pos[0], flug.pos[1], flugHoehe(hoehe)];
+  const pm = proj(mitte);
+  if (!pm) { schild.style.display = 'none'; return; }
+  // Maßstab so wählen, dass die Spannweite mindestens ~46 px misst (Symbol, nicht maßstäblich)
+  const S = Math.max(S_FLUG, 46 * DPR * pm[2] / (B.f * 12.8));
+  // Lotlinie zum Boden (gestrichelt) und Lichthof
+  const boden = proj([mitte[0], mitte[1], hoehe_(mitte[0], mitte[1])]);
+  if (boden) { g.save(); g.setLineDash([4 * DPR, 5 * DPR]); g.strokeStyle = 'rgba(255,232,180,.45)'; g.lineWidth = 1 * DPR; g.beginPath(); g.moveTo(pm[0], pm[1]); g.lineTo(boden[0], boden[1]); g.stroke(); g.restore();
+    g.fillStyle = 'rgba(255,232,180,.5)'; g.beginPath(); g.arc(boden[0], boden[1], 3 * DPR, 0, 7); g.fill(); }
+  const r = 34 * DPR, hof = g.createRadialGradient(pm[0], pm[1], 0, pm[0], pm[1], r);
+  hof.addColorStop(0, 'rgba(255,236,180,.55)'); hof.addColorStop(1, 'rgba(255,236,180,0)');
+  g.fillStyle = hof; g.beginPath(); g.arc(pm[0], pm[1], r, 0, 7); g.fill();
+  schild.style.display = ''; schild.style.left = (pm[0] / DPR) + 'px'; schild.style.top = (pm[1] / DPR - 30) + 'px';
+  schild.textContent = 'FA 304 · ' + Math.round(hoehe / 10) * 10 + ' m';
+  const welt = ([x, y, z]) => { const X = x * S, Y = y * S; return [flug.pos[0] + X * c + Y * s, flug.pos[1] - X * s + Y * c, mitte[2] + z * S]; };
   const teile = FLUGZEUG.map(t => { const q = t.p.map(welt).map(proj); return q.some(x => !x) ? null : { q, f: t.f, z: q.reduce((a, x) => a + x[2], 0) / q.length }; }).filter(Boolean).sort((a, b) => b.z - a.z);
   for (const t of teile) { g.fillStyle = t.f; g.strokeStyle = 'rgba(40,28,12,.7)'; g.lineWidth = 1; g.beginPath(); t.q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.stroke(); }
 }
+const hoehe_ = (e, n) => hoehe(e, n);
 function flugHoehe(h) { const boden = 770; return boden + (h - boden) / (UEBERHOEHUNG === 1 ? 1 : 4); }
 
 // Stationen und Flugweg
@@ -434,8 +450,12 @@ function wegpunkte() {
 }
 let WEG = null, wegIndex = 0;
 function flugStart() { WEG = wegpunkte(); wegIndex = 0; flug.pos = WEG[0].slice(); flug.phase = 'flug'; if (kam.auto) kamFahrt(UEBERSICHT); }
-function kamFahrt(z) { kam.modus = 'frei'; modusKnopf('bUeber'); kamZiel = JSON.parse(JSON.stringify(z)); }
-function bodenBlick(a) { const b = hoehe(a.mitte[0], a.mitte[1]); return { ziel: [a.mitte[0], a.mitte[1], b], azimut: 200, neigung: 40, abstand: 3600, fov: 50 }; }
+function kamFahrt(z) { if (kam.modus === 'mit') return; kam.modus = 'frei'; modusKnopf('bUeber'); kamZiel = JSON.parse(JSON.stringify(z)); }
+function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
+  const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
+  const hoch = oben - b;
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.45], azimut: 215, neigung: 14, abstand: Math.max(2600, hoch * 1.55 + a.breiteM * 0.6), fov: 55 };
+}
 
 // ================= Anzeige der Station =================
 const stEl = document.getElementById('station');
@@ -521,6 +541,11 @@ function schritt(jetzt) {
     schmutzig = true;
     if (Math.abs(kamZiel.abstand - kam.abstand) < 2 && Math.abs(kamZiel.azimut - kam.azimut) < 0.05) kamZiel = null;
   }
+  if (kam.modus === 'mit') {
+    const k = flug.kurs * Math.PI / 180;
+    kam.ziel = [flug.pos[0] + Math.sin(k) * 500, flug.pos[1] + Math.cos(k) * 500, flugHoehe(flug.pos[2]) - 420];
+    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 16; kam.abstand = 1300; schmutzig = true;
+  }
   if (schmutzig) { statikZeichnen(); schmutzig = false; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, Hh); g.drawImage(statik, 0, 0);
   B = kamBasis();
@@ -534,7 +559,7 @@ function schritt(jetzt) {
       ecken.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
     }
   }
-  if (kam.modus !== 'fotograf') flugzeugZeichnen();
+  if (kam.modus !== 'fotograf') flugzeugZeichnen(); else schild.style.display = 'none';
   requestAnimationFrame(schritt);
 }
 
@@ -545,7 +570,7 @@ document.getElementById('bNaechste').onclick = () => {
   const k = (flug.letzte + 1) % AUFNAHMEN.length, a = AUFNAHMEN[k];
   WEG = WEG || wegpunkte(); wegIndex = k + 1; flug.pos = stationsPunkt(a).slice(); kam.auto = true; ausloesen(a); schmutzig = true;
 };
-function modusKnopf(id) { for (const k of ['bFoto', 'bUeber']) document.getElementById(k).classList.toggle('an', k === id); }
+function modusKnopf(id) { for (const k of ['bFoto', 'bUeber', 'bMit']) document.getElementById(k).classList.toggle('an', k === id); }
 document.getElementById('bUeber').onclick = () => { kam.auto = true; kamFahrt(UEBERSICHT); schmutzig = true; };
 document.getElementById('bFoto').onclick = () => {
   const a = AUFNAHMEN[Math.max(0, flug.letzte)];
@@ -557,6 +582,8 @@ document.getElementById('bFoto').onclick = () => {
   kam.fov = 2 * Math.atan((hoeheBild / 2) / (st[2] - boden)) * 180 / Math.PI * 1.08;
   modusKnopf('bFoto'); kamZiel = null; schmutzig = true;
 };
+document.getElementById('bMit').onclick = () => { kam.modus = 'mit'; kam.auto = false; kam.fov = 55; modusKnopf('bMit'); kamZiel = null; schmutzig = true; };
+document.getElementById('bUeber').addEventListener('click', () => { if (kam.modus === 'mit') { kam.modus = 'frei'; kamFahrt(UEBERSICHT); } });
 document.getElementById('bNamen').onclick = e => { ANZEIGE.namen = !ANZEIGE.namen; e.target.classList.toggle('an', ANZEIGE.namen); schmutzig = true; };
 document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG === 1 ? 4 : 1; e.target.classList.toggle('an', UEBERHOEHUNG !== 1);
   UEBERSICHT.ziel[2] = UEBERHOEHUNG === 1 ? 2100 : 1150; UEBERSICHT.abstand = UEBERHOEHUNG === 1 ? 6800 : 4200; if (kam.auto) kamFahrt(UEBERSICHT); schmutzig = true; };
@@ -568,7 +595,7 @@ document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG =
   buehne.addEventListener('pointermove', e => {
     if (!zeiger.has(e.pointerId)) return; zeiger.set(e.pointerId, [e.clientX, e.clientY]);
     if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) kam.abstand = Math.max(400, Math.min(16000, kam.abstand * pinch / d)); pinch = d; schmutzig = true; kamZiel = null; return; }
-    if (kam.modus === 'fotograf') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
+    if (kam.modus === 'fotograf' || kam.modus === 'mit') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
     kam.auto = false;
     kam.azimut = (kam.azimut - (e.clientX - ziehe[0]) * 0.3 + 360) % 360;
     kam.neigung = Math.max(5, Math.min(89, kam.neigung + (e.clientY - ziehe[1]) * 0.25));
