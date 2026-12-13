@@ -456,7 +456,7 @@ function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') retu
 function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
   const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
   const hoch = oben - b;
-  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.45], azimut: 215, neigung: 14, abstand: Math.max(2600, hoch * 1.55 + a.breiteM * 0.6), fov: 55 };
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.45], azimut: (flug.kurs + 180) % 360, neigung: 14, abstand: Math.max(2600, hoch * 1.55 + a.breiteM * 0.6), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
 }
 
 // ================= Anzeige der Station =================
@@ -544,9 +544,11 @@ function schritt(jetzt) {
     if (Math.abs(kamZiel.abstand - kam.abstand) < 2 && Math.abs(kamZiel.azimut - kam.azimut) < 0.05) kamZiel = null;
   }
   if (kam.modus === 'mit') {
-    const k = flug.kurs * Math.PI / 180;
-    kam.ziel = [flug.pos[0] + Math.sin(k) * 500, flug.pos[1] + Math.cos(k) * 500, flugHoehe(flug.pos[2]) - 420];
-    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 16; kam.abstand = 1300; schmutzig = true;
+    // wie die Aufnahmeansicht, aber laufend hinter dem Flugzeug: Flugzeug, Lot und Boden voraus im Bild
+    const k = flug.kurs * Math.PI / 180, oben = flugHoehe(flug.pos[2]), boden = hoehe(flug.pos[0], flug.pos[1]), hoch = oben - boden;
+    const voraus = hoch * 0.25;
+    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus, flug.pos[1] + Math.cos(k) * voraus, boden + hoch * 0.45];
+    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 14; kam.abstand = Math.max(2600, hoch * 1.55 + 900); kam.fov = 55; schmutzig = true;
   } else if (kam.modus === 'schulter') {   // dicht hinter und über dem Flugzeug, Blick 38° nach vorn unten
     const k = flug.kurs * Math.PI / 180, ne = 38 * Math.PI / 180, D = 1000;
     kam.ziel = [flug.pos[0] + Math.sin(k) * Math.cos(ne) * D, flug.pos[1] + Math.cos(k) * Math.cos(ne) * D, flugHoehe(flug.pos[2]) - Math.sin(ne) * D];
