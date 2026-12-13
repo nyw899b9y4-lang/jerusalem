@@ -28,11 +28,13 @@
   #steuer { position:absolute; left:12px; bottom:12px; right:12px; z-index:5; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   button { font:inherit; font-size:13.5px; color:var(--text); background:rgba(42,34,26,.92); border:1px solid #5d4a33; border-radius:6px; padding:5px 10px; cursor:pointer; }
   button.an { background:#6b5130; border-color:var(--gold); color:#fff4dc; }
+  #kompass { position:absolute; right:14px; bottom:14px; width:96px; height:96px; z-index:4; pointer-events:none; }
   #blitz { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
   #seite { background:var(--tafel); border-left:1px solid var(--linie); overflow-y:auto; padding:14px 16px 24px; }
   #seite h2 { margin:0 0 2px; font-size:19px; font-weight:normal; color:var(--gold); }
   .fakten { color:var(--leise); font-size:13px; margin-bottom:10px; }
   .bildbox { position:relative; background:#0d0b09; border:1px solid var(--linie); border-radius:6px; overflow:hidden; aspect-ratio: 2048 / 1487; }
+  .nordpfeil { position:absolute; left:8px; top:6px; font-size:13px; color:#e2bd6e; background:rgba(14,16,20,.85); border-radius:4px; padding:1px 6px; }
   .bildbox img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transition:opacity 1.6s ease; }
   .bildwahl { display:flex; gap:6px; margin:8px 0 2px; flex-wrap:wrap; }
   .bildnote { font-size:12px; color:var(--leise); margin-bottom:12px; }
@@ -54,6 +56,7 @@
     <canvas id="szene"></canvas>
     <div id="namen"></div>
     <div id="blitz"></div>
+    <svg id="kompass" viewBox="-50 -50 100 100" aria-label="Kompass"></svg>
     <div id="kopf">
       <h1>Flug über Jerusalem 1917/18</h1>
       <div class="unter"><span class="he" lang="he" dir="rtl">חוֹמוֹת יְרוּשָׁלַיִם</span> <i>Chomót Jeruschalájim</i>, „die Mauern Jerusalems“ – Stadtmauer und Gelände im Raum; das Flugzeug nimmt die Bilder dort auf, wo sie entstanden sind.</div>
@@ -457,7 +460,7 @@ function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') retu
 function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
   const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
   const hoch = oben - b;
-  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: (flug.kurs + 180) % 360, neigung: 12, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: 180, neigung: 22, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
 }
 
 // ================= Anzeige der Station =================
@@ -466,10 +469,21 @@ function stationZeigen(a) {
   a.stufe = 0;
   stEl.innerHTML = `<h2>Aufnahme ${AUFNAHMEN.indexOf(a) + 1} · ${a.titel}</h2>
     <div class="fakten">${a.tafel} bei Dalman · ${a.fakten} · Bildbreite am Boden etwa ${Math.round(a.breiteM / 10) * 10} m${a.id === 5 ? ' · geschätzte Höhe ' + a.hoeheMeer.toLocaleString('de-DE') + ' m' : ''}</div>
-    <div class="bildbox"><img class="b-ki" src="${a.ki}" alt="KI-Lesebild ${a.tafel}"></div>
-    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
+    <div class="bildbox" style="aspect-ratio:1/1"><canvas class="b-ki" width="900" height="900" style="width:100%;height:100%;display:block"></canvas><div class="nordpfeil">N ↑</div></div>
+    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Hier genordet gedreht wie die Szene. Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
     <div class="dalman"><div class="zeile"><button class="tiefer" title="vertiefen">ⓘ</button><b>Dalman erzählt</b><span class="stufe">kurz</span></div><div class="text">${a.text[0]}</div>
     <div class="stufe" style="margin-top:4px"><a href="${a.link}" target="_blank" rel="noopener">${a.tafel} bei openbible.info</a></div></div>`;
+  // Bild so drehen, dass Norden oben liegt: Bildoberkante zeigt nach Peilung β -> um β im Uhrzeigersinn drehen
+  const beta = Math.atan2(a.obenRicht[0], a.obenRicht[1]);
+  const cv = stEl.querySelector('.b-ki'), ki = new Image();
+  ki.onload = () => {
+    const c = cv.getContext('2d'), w = ki.naturalWidth, h = ki.naturalHeight;
+    const bw = Math.abs(w * Math.cos(beta)) + Math.abs(h * Math.sin(beta)), bh = Math.abs(w * Math.sin(beta)) + Math.abs(h * Math.cos(beta));
+    const sk = Math.min(cv.width / bw, cv.height / bh);
+    c.fillStyle = '#0d0b09'; c.fillRect(0, 0, cv.width, cv.height);
+    c.save(); c.translate(cv.width / 2, cv.height / 2); c.rotate(beta); c.scale(sk, sk); c.drawImage(ki, -w / 2, -h / 2); c.restore();
+  };
+  ki.src = a.ki;
   const knopf = stEl.querySelector('.tiefer'), text = stEl.querySelector('.text'), stufe = stEl.querySelector('.zeile .stufe');
   const namen = ['kurz', 'mehr', 'ganzer Text'];
   knopf.onclick = () => {
@@ -477,6 +491,22 @@ function stationZeigen(a) {
     text.innerHTML = a.stufe === 0 ? a.text[0] : a.stufe === 1 ? a.text[0] + a.text[1] : a.text[2];
     stufe.textContent = namen[a.stufe] + (a.stufe === 2 ? ' · nochmals ⓘ: wieder kurz' : '');
   };
+}
+
+// ================= Kompass =================
+function kompassZeichnen() {
+  // Bildschirm-Richtung eines Bodenvektors: aus der Kamerabasis (R = rechts, F = vorn projiziert)
+  const fx = B.F[0], fy = B.F[1], fl = Math.hypot(fx, fy) || 1;
+  const vorn = [fx / fl, fy / fl], rechts = [vorn[1], -vorn[0]];
+  const wo = (e, n) => { const x = e * rechts[0] + n * rechts[1], y = e * vorn[0] + n * vorn[1]; return [x, -y]; };   // SVG: y nach unten
+  const R = 38, r1 = 9, r2 = 25;
+  let h = '<circle r="46" fill="rgba(14,16,20,.88)" stroke="#5d4a33"/>';
+  for (const [b, e, n, farbe] of [['N', 0, 1, '#e2bd6e'], ['O', 1, 0, '#cdbd9e'], ['S', 0, -1, '#cdbd9e'], ['W', -1, 0, '#cdbd9e']]) {
+    const [x, y] = wo(e, n);
+    h += `<line x1="${x * r1}" y1="${y * r1}" x2="${x * r2}" y2="${y * r2}" stroke="${farbe}" stroke-width="${b === 'N' ? 3 : 1.6}" stroke-linecap="round"/>`;
+    h += `<text x="${x * R}" y="${y * R}" text-anchor="middle" dominant-baseline="central" font-size="15" font-family="Georgia, serif" fill="${farbe}">${b}</text>`;
+  }
+  document.getElementById('kompass').innerHTML = h + '<circle r="3" fill="#e2bd6e"/>';
 }
 
 // ================= Ablauf =================
@@ -538,14 +568,14 @@ function schritt(jetzt) {
     const k = flug.kurs * Math.PI / 180, oben = flugHoehe(flug.pos[2]), boden = hoehe(flug.pos[0], flug.pos[1]), hoch = oben - boden;
     const naechstes = WEG && WEG[wegIndex + 1] ? WEG[wegIndex + 1] : flug.pos;
     const voraus = Math.min(Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]) * 0.5, 1400);
-    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus, flug.pos[1] + Math.cos(k) * voraus, boden + hoch * 0.68];
-    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 12; kam.abstand = Math.max(2400, hoch * 1.45); kam.fov = 55; schmutzig = true;
+    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus * 0.5, flug.pos[1] + Math.cos(k) * voraus * 0.5 - hoch * 0.15, boden + hoch * 0.6];
+    kam.azimut = 180; kam.neigung = 22; kam.abstand = Math.max(2400, hoch * 1.45); kam.fov = 55; schmutzig = true;   // genordet: Kamera im Süden, Blick nach Norden
   } else if (kam.modus === 'schulter') {   // dicht hinter und über dem Flugzeug, Blick 38° nach vorn unten
     const k = flug.kurs * Math.PI / 180, ne = 38 * Math.PI / 180, D = 1000;
     kam.ziel = [flug.pos[0] + Math.sin(k) * Math.cos(ne) * D, flug.pos[1] + Math.cos(k) * Math.cos(ne) * D, flugHoehe(flug.pos[2]) - Math.sin(ne) * D];
     kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 38; kam.abstand = D + 95; schmutzig = true;
   }
-  if (schmutzig) { statikZeichnen(); schmutzig = false; }
+  if (schmutzig) { statikZeichnen(); kompassZeichnen(); schmutzig = false; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, Hh); g.drawImage(statik, 0, 0);
   B = kamBasis();
   // Sichtkegel der letzten Aufnahme
