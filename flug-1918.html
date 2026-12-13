@@ -59,7 +59,7 @@
     <svg id="kompass" viewBox="-50 -50 100 100" aria-label="Kompass"></svg>
     <div id="kopf">
       <h1>Flug über Jerusalem 1917/18</h1>
-      <div class="unter"><span class="he" lang="he" dir="rtl">חוֹמוֹת יְרוּשָׁלַיִם</span> <i>Chomót Jeruschalájim</i>, „die Mauern Jerusalems“ – Stadtmauer und Gelände im Raum; das Flugzeug nimmt die Bilder dort auf, wo sie entstanden sind.</div>
+      <div class="unter"><span class="he" lang="he" dir="rtl">חוֹמוֹת יְרוּשָׁלַיִם</span> <i>Chomót Jeruschalájim</i>, „die Mauern Jerusalems“ – Stadtmauer und Gelände im Raum; der Lichtpunkt zeigt, wo die Kamera 1917/18 in der Luft war, die Pyramide, was sie sah.</div>
     </div>
     <div id="steuer">
       <button id="bNaechste">Nächste Fotoposition ⏭</button>
@@ -68,12 +68,12 @@
     </div>
   </div>
   <aside id="seite">
-    <div id="station"><p class="leer">Zuerst nur die Stadtmauer, frei im Raum – mit ihren echten Höhen: Sie steigt und fällt mit dem (noch unsichtbaren) Gelände. Ziehen dreht, das Mausrad zoomt. Der Knopf links unten fügt Schritt für Schritt Gelände, Flugzeug und Fotos hinzu.</p></div>
+    <div id="station"><p class="leer">Zuerst nur die Stadtmauer, frei im Raum – mit ihren echten Höhen: Sie steigt und fällt mit dem (noch unsichtbaren) Gelände. Ziehen dreht, das Mausrad zoomt. Der Knopf links unten fügt Schritt für Schritt Gelände und die Fotopositionen hinzu; ein Lichtpunkt zeigt jeweils, wo die Kamera 1917/18 in der Luft war.</p></div>
     <div class="quelle">
       Fotos: Bayerische Fliegerabteilung 304, 1917/18; G. Dalman, <i>Hundert deutsche Fliegerbilder aus Palästina</i> (Gütersloh 1925) · Scans und KI-Lesebilder: <a href="https://www.openbible.info/labs/ai-aerial-photos/" target="_blank" rel="noopener">openbible.info</a> (CC0) · Originale: Bayerisches Hauptstaatsarchiv (CC0).<br>
       Dalmans Texte: eigene Übersetzung aus der englischen Fassung von openbible.info (dort aus dem deutschen Druck übertragen), nicht Dalmans Wortlaut.<br>
       Stadtmauer und Tore: © OpenStreetMap-Mitwirkende (ODbL) · Gelände: Terrain Tiles auf AWS (Mapzen, SRTM u. a.) · Einpassung der Fotos: eigene, an Passpunkten im Esri-Satellitenbild.<br>
-      Das Flugzeug ist ein Symbol, stark vergrößert (mindestens 30-fach); der Flugweg zwischen den Aufnahmen ist nachgestellt; angenommen ist, dass die Bildoberkante in Flugrichtung zeigt.
+      Der Lichtpunkt zeigt den Kamerastandort (Tafel 13: Höhe aus dem Negativ; Tafel 5: aus dem Bildmaßstab geschätzt); angenommen ist, dass die Bildoberkante in Flugrichtung zeigt.
     </div>
   </aside>
 </div>
@@ -347,7 +347,7 @@ function proj(p) {
 
 // ================= Zeichnen =================
 let schmutzig = true;
-const ANZEIGE = { namen: true, stufe: 0 };   // 0 = nur Mauer, 1 = + Gelände und Namen, 2 = + Flugzeug und Fotos
+const ANZEIGE = { namen: true, stufe: 0, flugzeug: false };   // 0 = nur Mauer, 1 = + Gelände und Namen, 2 = + Flugzeug und Fotos
 function statikZeichnen() {
   B = kamBasis();
   gs.setTransform(1, 0, 0, 1, 0, 0); gs.clearRect(0, 0, W, Hh);
@@ -437,7 +437,11 @@ function flugzeugZeichnen() {
   hof.addColorStop(0, 'rgba(255,236,180,.55)'); hof.addColorStop(1, 'rgba(255,236,180,0)');
   if (!nah) { g.fillStyle = hof; g.beginPath(); g.arc(pm[0], pm[1], r, 0, 7); g.fill(); }
   schild.style.display = nah || pm[1] / DPR - 52 < kopfUnten() ? 'none' : ''; schild.style.left = (pm[0] / DPR) + 'px'; schild.style.top = (pm[1] / DPR - 30) + 'px';
-  schild.textContent = 'FA 304 · ' + Math.round(hoehe / 10) * 10 + ' m';
+  schild.textContent = 'Kamera · ' + (Math.round(hoehe / 10) * 10).toLocaleString('de-DE') + ' m';
+  // nur die Lichtspitze der Sichtpyramide, kein Flugzeug
+  g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(pm[0], pm[1], 4.5 * DPR, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,226,150,.9)'; g.lineWidth = 1.5 * DPR; g.beginPath(); g.arc(pm[0], pm[1], 8 * DPR, 0, 7); g.stroke();
+  if (!ANZEIGE.flugzeug) return;
   const welt = ([x, y, z]) => { const X = x * S, Y = y * S; return [flug.pos[0] + X * c + Y * s, flug.pos[1] - X * s + Y * c, mitte[2] + z * S]; };
   const teile = FLUGZEUG.map(t => { const q = t.p.map(welt).map(proj); return q.some(x => !x) ? null : { q, f: t.f, z: q.reduce((a, x) => a + x[2], 0) / q.length }; }).filter(Boolean).sort((a, b) => b.z - a.z);
   for (const t of teile) { g.fillStyle = t.f; g.strokeStyle = 'rgba(40,28,12,.7)'; g.lineWidth = 1; g.beginPath(); t.q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.stroke(); }
@@ -486,7 +490,7 @@ function stationZeigen(a) {
   stEl.innerHTML = `<h2>Aufnahme ${AUFNAHMEN.indexOf(a) + 1} · ${a.titel}</h2>
     <div class="fakten">${a.tafel} bei Dalman · ${a.fakten} · Bildbreite am Boden etwa ${Math.round(a.breiteM / 10) * 10} m${a.id === 5 ? ' · geschätzte Höhe ' + a.hoeheMeer.toLocaleString('de-DE') + ' m' : ''}</div>
     <div class="bildbox" style="aspect-ratio:1/1"><canvas class="b-ki" width="900" height="900" style="width:100%;height:100%;display:block"></canvas></div>
-    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Ausgerichtet wie die Aufnahme: oben = Flugrichtung (angenommen); die Szene blickt hinter dem Flugzeug in dieselbe Richtung (Kompass beachten). Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
+    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Ausgerichtet wie die Aufnahme: oben = Flugrichtung (angenommen); die Szene blickt in dieselbe Richtung (Kompass beachten). Das schwarz-weiße Original liegt ortsgetreu im Gelände der Szene; <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a>.</div>
     <div class="dalman"><div class="zeile"><button class="tiefer" title="vertiefen">ⓘ</button><b>Dalman erzählt</b><span class="stufe">kurz</span></div><div class="text">${a.text[0]}</div>
     <div class="stufe" style="margin-top:4px"><a href="${a.link}" target="_blank" rel="noopener">${a.tafel} bei openbible.info</a></div></div>`;
   // Bild so drehen, dass Norden oben liegt: Bildoberkante zeigt nach Peilung β -> um β im Uhrzeigersinn drehen
@@ -615,7 +619,7 @@ function schritt(jetzt) {
 // ================= Bedienung =================
 function knopfLauf() { flug.laeuft = !flug.laeuft; document.getElementById('bLauf').textContent = flug.laeuft ? '❚❚ Anhalten' : '▶ Weiter'; }
 document.getElementById('bLauf').onclick = knopfLauf;
-const KNOPF_TEXT = ['Weiter: Gelände ⏭', 'Weiter: Flugzeug und erste Fotoposition ⏭', 'Nächste Fotoposition ⏭'];
+const KNOPF_TEXT = ['Weiter: Gelände ⏭', 'Weiter: erste Fotoposition ⏭', 'Nächste Fotoposition ⏭'];
 function knopfText() { document.getElementById('bNaechste').textContent = KNOPF_TEXT[Math.min(2, ANZEIGE.stufe)]; }
 document.getElementById('bNaechste').onclick = () => {
   if (ANZEIGE.stufe === 0) { ANZEIGE.stufe = 1; schmutzig = true; }
