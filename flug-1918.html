@@ -191,7 +191,7 @@ for (const a of AUFNAHMEN) {
 }
 
 // ================= Gelände =================
-const GEL = { w: -1700, o: 1800, s: -1500, n: 1800, schritt: 70 };   // Meter um den Ursprung
+const GEL = { w: -1700, o: 1800, s: -1500, n: 3400, schritt: 70 };   // Meter um den Ursprung
 GEL.nx = Math.round((GEL.o - GEL.w) / GEL.schritt) + 1; GEL.ny = Math.round((GEL.n - GEL.s) / GEL.schritt) + 1;
 GEL.z = new Float32Array(GEL.nx * GEL.ny);
 const DEM = (() => { const z = DEM_TXT.split(';').map(r => r.split(',').map(Number)); return { z, la0: 31.7735, la1: 31.7850, lo0: 35.2240, lo1: 35.2410 }; })();
@@ -451,7 +451,7 @@ function stationsPunkt(a) {
 let WEG = null, wegIndex = 0, WEG_ST = [];   // WEG_ST[i]: Nummer der Aufnahme am Wegpunkt i oder null
 function flugStart() {   // Anflug von Norden zur ersten Fotoposition
   const s1 = stationsPunkt(AUFNAHMEN[0]);
-  WEG = [[s1[0] - 500, s1[1] + 3800, s1[2]], s1]; WEG_ST = [null, 0]; wegIndex = 0; flug.pos = WEG[0].slice(); flug.phase = 'flug';
+  WEG = [[s1[0] - 300, s1[1] + 2300, s1[2]], s1]; WEG_ST = [null, 0]; wegIndex = 0; flug.pos = WEG[0].slice(); flug.phase = 'flug';
 }
 function zurNaechsten() {   // von der aktuellen Stelle zur nächsten Fotoposition
   const k = (flug.letzte + 1) % AUFNAHMEN.length, z = stationsPunkt(AUFNAHMEN[k]);
@@ -567,10 +567,12 @@ function schritt(jetzt) {
   if (kam.modus === 'mit') {
     // wie die Aufnahmeansicht, aber laufend hinter dem Flugzeug: Flugzeug, Lot und Boden voraus im Bild
     const k = flug.kurs * Math.PI / 180, oben = flugHoehe(flug.pos[2]), boden = hoehe(flug.pos[0], flug.pos[1]), hoch = oben - boden;
+    // genordet: Kamera im Süden, Blick nach Norden; Blickpunkt zwischen Flugzeug und nächster Fotoposition
     const naechstes = WEG && WEG[wegIndex + 1] ? WEG[wegIndex + 1] : flug.pos;
-    const voraus = Math.min(Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]) * 0.5, 1400);
-    kam.ziel = [flug.pos[0] + Math.sin(k) * voraus * 0.5, flug.pos[1] + Math.cos(k) * voraus * 0.5 - hoch * 0.15, boden + hoch * 0.6];
-    kam.azimut = 180; kam.neigung = 22; kam.abstand = Math.max(2400, hoch * 1.45); kam.fov = 55; schmutzig = true;   // genordet: Kamera im Süden, Blick nach Norden
+    const mx = (flug.pos[0] + naechstes[0]) / 2, my = (flug.pos[1] + naechstes[1]) / 2;
+    const weite = Math.hypot(naechstes[0] - flug.pos[0], naechstes[1] - flug.pos[1]);
+    kam.ziel = [mx, my - hoch * 0.1, hoehe(mx, my) + hoch * 0.55];
+    kam.azimut = 180; kam.neigung = 22; kam.abstand = Math.max(2400, hoch * 1.45 + weite * 0.9); kam.fov = 55; schmutzig = true;
   } else if (kam.modus === 'schulter') {   // dicht hinter und über dem Flugzeug, Blick 38° nach vorn unten
     const k = flug.kurs * Math.PI / 180, ne = 38 * Math.PI / 180, D = 1000;
     kam.ziel = [flug.pos[0] + Math.sin(k) * Math.cos(ne) * D, flug.pos[1] + Math.cos(k) * Math.cos(ne) * D, flugHoehe(flug.pos[2]) - Math.sin(ne) * D];
