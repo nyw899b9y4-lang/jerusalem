@@ -13,7 +13,7 @@ Stand: 6. November 2026. Kartografisch-künstlerische Arbeit: Esri-Satellitenbil
 | Prüffassung (Artefakt, mit Prüfzeichen zum Verschieben) | https://claude.ai/artifact/EQJp4Xv7VLf8fkjpGtJXjy |
 | Tehillim-119-Lernseite (Clipgrenzen, Wortzeiten, Datenbank `clips_adler`) | https://claude.ai/artifact/5Ffibe7sZTuuK3M3gucHxK |
 | Mem-Fenster Jes 9,6 / Neh 2,13 (Codex Leningradensis) | https://claude.ai/artifact/42kMrP37yuJ6zRLiii3LkX |
-| Eigenständige Unterseite **Draufsichten** (6 synchrone Tafeln: Esri heute, Esri-Archiv Wayback ab 2014 mit Datumswahl, Sentinel-2, OSM, EPFL 1840–1940, Gelände; Ziele Altstadt/Grabeskirche/Damaskustor/Tempelberg) | `draufsichten.html` → https://nyw899b9y4-lang.github.io/jerusalem/draufsichten.html (EPFL-Daten eingebettet; Ausnahme von „nur index.html“) |
+| Eigenständige Unterseite **Draufsichten** (8 synchrone Tafeln: Esri heute, Esri-Archiv Wayback ab 2014 mit Datumswahl, Fliegerbild 1917/18 [Dalman Tafel 5, Homographie aus 7 Passpunkten im Esri-Bild, `FLIEGER.pp`], Wilson-Plan 1864–65/1876 [Harvard-COG in EPSG:3857, kachelweise mit geotiff.js, YCbCr→RGB], EPFL 1840–1940, OSM, Sentinel-2, Gelände; Ziele Altstadt/Grabeskirche/Damaskustor/Tempelberg) | `draufsichten.html` → https://nyw899b9y4-lang.github.io/jerusalem/draufsichten.html (EPFL-Daten eingebettet; Ausnahme von „nur index.html“) |
 | Damaskustor-Perspektive | nicht mehr öffentlich (seit 9a91d34, privat beim Nutzer, Foto eingebettet); letzter öffentlicher Stand a2b95b9 |
 | Audio: Alexander Adler, Mem-Verse 97–104 | `audio/adler_v97.mp3` … `adler_v104.mp3` (zusätzlich als data-URI in der Seite) |
 
