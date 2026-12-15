@@ -75,4 +75,5 @@ Wünsche möglichst gesammelt schicken (mehrere Änderungen pro Runde) – das s
 ## Unterseite kinneret.html (Skizze, Dez. 2026)
 - 3D-Raum zum See Genezareth (יָם כִּנֶּרֶת *Jam Kinéret*) nach dem Muster von flug-1918.html: Stufe 0 nur Uferlinie (OSM, −210 m), Stufe 1 Gelände (AWS z11, Wasser dunkelblau) + ⓘ-Ortsnamen, dann sechs Fotopositionen in der Reihenfolge Tafel 57, 54, 56, 55, 52, 53 (Dalman/openbible).
 - Kamerastandorte, Höhen, Blickrichtungen und Bildwinkel sind **geschätzt** (`pose` je Aufnahme); Bodenecken per Strahl gegen das Gelände. Noch keine Fotos aufs Gelände gelegt. Tafel 52: Dalman nennt Südwest, der Bildinhalt spricht für Ost – so angesetzt.
-- Wartet auf Rückmeldung des Nutzers.
+- Fotopositionen im Schulterblick: hinter der Lichtspitze, Blick entlang der Bildachse, Bild-oben = Szene-oben. Posen 54/55/56 nach dem Bildinhalt gedreht (Angaben auf der Seite).
+- ◎ Totale: alle sechs Lichtpunkte mit Lot, Sichtpyramiden und gestricheltem Weg; Antippen eines Lichtpunkts springt in dessen Schulterblick.

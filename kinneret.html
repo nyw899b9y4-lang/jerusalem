@@ -72,7 +72,7 @@
       <div class="unter"><span class="he" lang="he" dir="rtl">יָם כִּנֶּרֶת</span> <i>Jam Kinéret</i>, „See Kinneret“ – Uferlinie und Gelände im Raum; jeder Lichtpunkt zeigt, wo die Kamera 1917/18 ungefähr stand, die Pyramide, was sie sah. Standorte und Blickrichtungen sind in dieser Skizze aus Dalmans Angaben und dem Bildinhalt geschätzt.</div></div>
     </div>
     <div id="steuer">
-      <button id="bNaechste">Nächste Fotoposition ⏭</button>
+      <button id="bNaechste">Nächste Fotoposition ⏭</button><button id="bTotal" title="Gesamtübersicht: alle Blickpositionen im Raum" aria-label="Gesamtübersicht">◎</button>
       <span style="display:none"><button id="bLauf">❚❚ Anhalten</button><button id="bMit" class="an">Mitfliegen</button><button id="bSchulter">Über die Schulter</button>
       <button id="bFoto">Blick des Fotografen</button><button id="bUeber">Übersicht</button><button id="bNamen" class="an">Namen</button><button id="bHoehe" class="an">Höhe gestaucht</button></span>
     </div>
@@ -226,7 +226,7 @@ function pyramide(a) {
 }
 
 // ================= Gelände =================
-const GEL = { w: -14000, o: 14000, s: -16000, n: 19500, schritt: 450 };   // Meter um den Ursprung
+const GEL = { w: -14000, o: 14000, s: -80000, n: 19500, schritt: 450 };   // Meter um den Ursprung
 GEL.nx = Math.round((GEL.o - GEL.w) / GEL.schritt) + 1; GEL.ny = Math.round((GEL.n - GEL.s) / GEL.schritt) + 1;
 GEL.z = new Float32Array(GEL.nx * GEL.ny);
 const DEM = null;
@@ -408,7 +408,7 @@ for (const t of TORE) {
 function kopfUnten() { const k = document.getElementById('kopf').getBoundingClientRect(), b = buehne.getBoundingClientRect(); return k.bottom - b.top + 4; }
 function namenSetzen() {
   const belegt = [[0, 0, 1e5, kopfUnten()]], bb = buehne.getBoundingClientRect();
-  for (const id of ['bNaechste', 'kompass']) { const r = document.getElementById(id).getBoundingClientRect(); if (r.width) belegt.push([r.left - bb.left - 4, r.top - bb.top - 4, r.right - bb.left + 4, r.bottom - bb.top + 4]); }
+  for (const id of ['bNaechste', 'bTotal', 'kompass']) { const r = document.getElementById(id).getBoundingClientRect(); if (r.width) belegt.push([r.left - bb.left - 4, r.top - bb.top - 4, r.right - bb.left + 4, r.bottom - bb.top + 4]); }
   for (const t of TORE) {
     t.p[2] = hoehe(t.p[0], t.p[1]) + (t.hoch || 14);
     const q = ANZEIGE.namen && ANZEIGE.stufe >= 1 && kam.modus !== 'fotograf' ? proj(t.p) : null;
@@ -478,6 +478,7 @@ function anflug(k, laenge) {
 function springeZu(k) {   // ohne Animation: Flugzeug steht sofort an der Fotoposition, in Bildrichtung
   const a = AUFNAHMEN[k];
   flug.pos = stationsPunkt(a).slice(); flug.kurs = a.blick; WEG = [flug.pos.slice()]; WEG_ST = [k]; wegIndex = 0;
+  ANZEIGE.total = false; document.getElementById('bTotal').classList.remove('an');
   kam.modus = 'mit'; flug.laeuft = false; ausloesen(a);
 }
 function flugStart() {
@@ -624,18 +625,56 @@ function schritt(jetzt) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, Hh); g.drawImage(statik, 0, 0);
   B = kamBasis();
   // Sichtkegel der letzten Aufnahme
-  for (const a of AUFNAHMEN) if (a.zeigeKegel && kam.modus !== 'fotograf' && ANZEIGE.stufe >= 2) {
+  if (ANZEIGE.total) totaleZeichnen();
+  for (const a of AUFNAHMEN) if ((a.zeigeKegel || ANZEIGE.total) && kam.modus !== 'fotograf' && ANZEIGE.stufe >= 2) {
     const st = stationsPunkt(a), oben = proj([st[0], st[1], flugHoehe(st[2])]);
+    g.globalAlpha = ANZEIGE.total && !a.zeigeKegel ? 0.55 : 1;
     const ecken = a.ecken3.map(p => proj([p[0], p[1], p[2] + 5]));
     if (oben && ecken.every(Boolean)) {
       g.strokeStyle = 'rgba(255,226,150,.55)'; g.lineWidth = 1.2 * DPR; g.beginPath();
       for (const q of ecken) { g.moveTo(oben[0], oben[1]); g.lineTo(q[0], q[1]); }
       ecken.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
     }
+    g.globalAlpha = 1;
   }
   if (kam.modus !== 'fotograf' && ANZEIGE.stufe >= 2) flugzeugZeichnen(); else schild.style.display = 'none';
   requestAnimationFrame(schritt);
 }
+
+// ================= Totale =================
+// Alle sechs Blickpositionen zugleich: Lichtpunkte mit Lot, Sichtpyramiden, gestrichelt der Weg in der Reihenfolge der Stationen
+function totaleZeichnen() {
+  const P = AUFNAHMEN.map(a => proj(a.kamPos));
+  g.save(); g.setLineDash([6 * DPR, 6 * DPR]); g.strokeStyle = 'rgba(255,232,180,.6)'; g.lineWidth = 1.3 * DPR; g.beginPath();
+  P.forEach((q, i) => { if (!q) return; i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke();
+  g.setLineDash([3 * DPR, 4 * DPR]); g.strokeStyle = 'rgba(255,232,180,.35)'; g.lineWidth = 1 * DPR;
+  AUFNAHMEN.forEach((a, i) => { const q = P[i], b = proj([a.kamPos[0], a.kamPos[1], hoehe(a.kamPos[0], a.kamPos[1])]); if (q && b) { g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(b[0], b[1]); g.stroke(); } });
+  g.restore();
+  AUFNAHMEN.forEach((a, i) => { const q = P[i]; if (!q) return; const akt = i === flug.letzte;
+    if (akt) { const hof = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], 26 * DPR); hof.addColorStop(0, 'rgba(255,236,180,.6)'); hof.addColorStop(1, 'rgba(255,236,180,0)'); g.fillStyle = hof; g.beginPath(); g.arc(q[0], q[1], 26 * DPR, 0, 7); g.fill(); }
+    g.fillStyle = akt ? '#fff6dc' : 'rgba(255,236,190,.85)'; g.beginPath(); g.arc(q[0], q[1], (akt ? 4.5 : 3.5) * DPR, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,226,150,.8)'; g.lineWidth = 1.2 * DPR; g.beginPath(); g.arc(q[0], q[1], 8 * DPR, 0, 7); g.stroke(); });
+}
+function totaleZeigen() {
+  if (ANZEIGE.stufe < 2) { ANZEIGE.stufe = 2; ANZEIGE.erste = true; if (flug.letzte < 0) { flug.letzte = 0; stationZeigen(AUFNAHMEN[0]); for (const b of AUFNAHMEN) b.zeigeKegel = 0; AUFNAHMEN[0].zeigeKegel = 1; } knopfText(); }
+  ANZEIGE.total = true; document.getElementById('bTotal').classList.add('an');
+  const xs = AUFNAHMEN.flatMap(a => [a.kamPos, ...a.ecken3]).concat(UFER.map(([lo, la]) => [...enu(la, lo), SEESPIEGEL]));
+  const lim = 32000, c = [0, 1].map(i => { const v = xs.map(p => Math.max(-lim, Math.min(lim, p[i]))); return (Math.min(...v) + Math.max(...v)) / 2; });
+  kam.modus = 'frei'; kam.auto = false; kamZiel = null;
+  kam.ziel = [c[0], c[1], 0]; kam.azimut = 200; kam.neigung = 48; kam.abstand = 52000; kam.fov = 50; schmutzig = true;
+}
+document.getElementById('bTotal').onclick = totaleZeigen;
+// In der Totale: Antippen eines Lichtpunkts springt in dessen Schulterblick
+(() => { let start = null;
+  buehne.addEventListener('pointerdown', e => { start = [e.clientX, e.clientY]; });
+  buehne.addEventListener('pointerup', e => {
+    if (!ANZEIGE.total || !start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5 || e.target.closest('button, .name')) return;
+    const bb = buehne.getBoundingClientRect(), x = (e.clientX - bb.left) * DPR, y = (e.clientY - bb.top) * DPR;
+    let best = -1, bd = 22 * DPR;
+    AUFNAHMEN.forEach((a, i) => { const q = proj(a.kamPos); if (q) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = i; } } });
+    if (best >= 0) { springeZu(best); knopfText(); }
+  });
+})();
 
 // ================= Bedienung =================
 function knopfLauf() { flug.laeuft = !flug.laeuft; document.getElementById('bLauf').textContent = flug.laeuft ? '❚❚ Anhalten' : '▶ Weiter'; }
@@ -672,7 +711,7 @@ document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG =
     if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
   buehne.addEventListener('pointermove', e => {
     if (!zeiger.has(e.pointerId)) return; zeiger.set(e.pointerId, [e.clientX, e.clientY]);
-    if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) kam.abstand = Math.max(400, Math.min(16000, kam.abstand * pinch / d)); pinch = d; schmutzig = true; kamZiel = null; return; }
+    if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) kam.abstand = Math.max(400, Math.min(80000, kam.abstand * pinch / d)); pinch = d; schmutzig = true; kamZiel = null; return; }
     if (kam.modus === 'fotograf' || kam.modus === 'mit' || kam.modus === 'schulter') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
     kam.auto = false;
     kam.azimut = (kam.azimut - (e.clientX - ziehe[0]) * 0.3 + 360) % 360;
@@ -683,7 +722,7 @@ document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG =
   buehne.addEventListener('pointerup', ende); buehne.addEventListener('pointercancel', ende);
   buehne.addEventListener('wheel', e => { e.preventDefault(); if (kam.modus === 'fotograf') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
     kam.auto = false;
-    kam.abstand = Math.max(400, Math.min(16000, kam.abstand * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)))); kamZiel = null; schmutzig = true; }, { passive: false });
+    kam.abstand = Math.max(400, Math.min(80000, kam.abstand * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)))); kamZiel = null; schmutzig = true; }, { passive: false });
 })();
 window.addEventListener('resize', groesse);
 
