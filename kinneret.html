@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinneret 1917/18 – Fliegerbilder im Raum (Skizze)</title>
+<style>
+  :root { --grund:#12151a; --tafel:#1d1a16; --gold:#e2bd6e; --text:#efe6d4; --leise:#a99b82; --linie:#3a3127; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--grund); color:var(--text); font:15px/1.5 Georgia, "Times New Roman", serif; }
+  .he { font-family:"SBL Hebrew","Ezra SIL","Taamey Frank CLM","Times New Roman",serif; font-size:1.12em; }
+  .ar { font-family:"Amiri","Scheherazade New","Geeza Pro","Times New Roman",serif; font-size:1.08em; }
+  #bau { display:grid; grid-template-columns:minmax(0,1fr) 400px; height:100vh; }
+  @media (max-width:900px) { #bau { grid-template-columns:1fr; grid-template-rows:58vh auto; height:auto; } }
+  #buehne { position:relative; overflow:hidden; touch-action:none; cursor:grab; background:radial-gradient(ellipse at 50% 120%, #3b2f22 0%, #1a1c22 45%, #0c0e13 100%); }
+  #buehne.zieht { cursor:grabbing; }
+  #szene { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #namen { position:absolute; inset:0; pointer-events:none; }
+  .name { position:absolute; transform:translate(-50%, -100%); pointer-events:auto; cursor:pointer; white-space:nowrap;
+          font-size:12px; line-height:1.25; color:#f6e7c4; background:rgba(18,15,11,.86); border:1px solid #6b5636; border-radius:5px; padding:2px 6px; margin-top:-6px; }
+  .name .zu { display:none; font-size:12.5px; color:#e8dcc3; margin-top:2px; }
+  .name.offen .zu { display:block; }
+  .name.offen { z-index:3; background:rgba(18,15,11,.95); }
+  #kopf { position:absolute; left:10px; top:8px; max-width:calc(100% - 20px); pointer-events:auto; background:transparent; border-color:transparent !important; border:1px solid #3a3127; border-radius:8px; padding:6px 10px 7px; z-index:5; }
+  #kopf.offen { background:#0e1014; border-color:#3a3127 !important; }
+  #kopf h1 { margin:0; font-size:21px; font-weight:normal; color:var(--gold); text-shadow:0 1px 3px #000; }
+  #kopf .unter { color:#cdbd9e; font-size:13px; text-shadow:0 1px 2px #000; }
+  #steuer { position:absolute; left:12px; bottom:12px; right:12px; z-index:5; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  button { font:inherit; font-size:13.5px; color:var(--text); background:rgba(42,34,26,.92); border:1px solid #5d4a33; border-radius:6px; padding:5px 10px; cursor:pointer; }
+  button.an { background:#6b5130; border-color:var(--gold); color:#fff4dc; }
+  #kompass { position:absolute; right:14px; bottom:14px; width:96px; height:96px; z-index:4; pointer-events:none; }
+  .info { width:26px; height:26px; padding:0; border-radius:50%; font-size:15px; line-height:24px; text-align:center; background:rgba(20,17,13,.9); border:1px solid #6b5636; color:#e2bd6e; cursor:pointer; }
+  .info.an { background:#6b5130; color:#fff4dc; }
+  .klappe { display:none; }
+  .klappe.offen { display:block; }
+  .symzeile { display:flex; gap:8px; margin:8px 0; }
+  #kopf .klappe { margin-top:6px; }
+  .name .sym { display:inline-block; width:18px; height:18px; line-height:16px; text-align:center; border-radius:50%; font-size:12px; color:#e2bd6e; }
+  .name { padding:1px; border-radius:50%; }
+  .name.offen { border-radius:6px; padding:3px 7px; }
+  .name .zu b { font-weight:normal; color:#f6e7c4; }
+  #blitz { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  #seite { background:var(--tafel); border-left:1px solid var(--linie); overflow-y:auto; padding:14px 16px 24px; }
+  #seite h2 { margin:0 0 2px; font-size:19px; font-weight:normal; color:var(--gold); }
+  .fakten { color:var(--leise); font-size:13px; margin-bottom:10px; }
+  .bildbox { position:relative; background:#0d0b09; border:1px solid var(--linie); border-radius:6px; overflow:hidden; aspect-ratio: 2048 / 1487; }
+  .nordpfeil { position:absolute; left:8px; top:6px; font-size:13px; color:#e2bd6e; background:rgba(14,16,20,.85); border-radius:4px; padding:1px 6px; }
+  .bildbox img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transition:opacity 1.6s ease; }
+  .bildwahl { display:flex; gap:6px; margin:8px 0 2px; flex-wrap:wrap; }
+  .bildnote { font-size:12px; color:var(--leise); margin-bottom:12px; }
+  .bildnote a { color:#d6c08f; }
+  .dalman { border-top:1px solid var(--linie); padding-top:10px; }
+  .dalman .zeile { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .dalman .zeile b { font-weight:normal; color:var(--gold); }
+  .tiefer { width:28px; height:28px; padding:0; border-radius:50%; font-size:15px; line-height:26px; text-align:center; }
+  .stufe { font-size:12px; color:var(--leise); }
+  .text p { margin:0 0 9px; }
+  .quelle { font-size:11.5px; color:var(--leise); margin-top:4px; padding-top:2px; }
+  .quelle a, .text a, .dalman a { color:#d6c08f; }
+  .leer { color:var(--leise); font-style:italic; }
+</style>
+</head>
+<body>
+<div id="bau">
+  <div id="buehne">
+    <canvas id="szene"></canvas>
+    <div id="namen"></div>
+    <div id="blitz"></div>
+    <svg id="kompass" viewBox="-50 -50 100 100" aria-label="Kompass"></svg>
+    <div id="kopf"><button class="info" title="Worum es geht">ⓘ</button>
+      <div class="klappe"><h1>Der See Genezareth 1917/18 – Skizze</h1>
+      <div class="unter"><span class="he" lang="he" dir="rtl">יָם כִּנֶּרֶת</span> <i>Jam Kinéret</i>, „See Kinneret“ – Uferlinie und Gelände im Raum; jeder Lichtpunkt zeigt, wo die Kamera 1917/18 ungefähr stand, die Pyramide, was sie sah. Standorte und Blickrichtungen sind in dieser Skizze aus Dalmans Angaben und dem Bildinhalt geschätzt.</div></div>
+    </div>
+    <div id="steuer">
+      <button id="bNaechste">Nächste Fotoposition ⏭</button>
+      <span style="display:none"><button id="bLauf">❚❚ Anhalten</button><button id="bMit" class="an">Mitfliegen</button><button id="bSchulter">Über die Schulter</button>
+      <button id="bFoto">Blick des Fotografen</button><button id="bUeber">Übersicht</button><button id="bNamen" class="an">Namen</button><button id="bHoehe" class="an">Höhe gestaucht</button></span>
+    </div>
+  </div>
+  <aside id="seite">
+    <div id="station"><div class="symzeile"><button class="info" data-k="intro" title="Wie es funktioniert">ⓘ</button></div><div class="klappe k-intro"><p class="leer">Zuerst nur die Uferlinie des Sees, frei im Raum auf ihrer Höhe von rund 210 m unter dem Meer. Der Knopf links unten fügt Gelände, Ortsnamen und dann die sechs Fotopositionen hinzu (Tafeln 57, 54, 56, 55, 52, 53).</p></div></div>
+    <div class="symzeile"><button class="info" data-k="quelle" title="Quellen">ⓘ</button></div>
+    <div class="quelle klappe k-quelle">
+      Fotos: Fliegerabteilungen 1917/18; G. Dalman, <i>Hundert deutsche Fliegerbilder aus Palästina</i> (Gütersloh 1925), Tafeln 52–57 · Scans und KI-Lesebilder: <a href="https://www.openbible.info/labs/ai-aerial-photos/" target="_blank" rel="noopener">openbible.info</a> (CC0).<br>
+      Dalmans Texte: eigene Übersetzung aus der englischen Fassung von openbible.info (dort aus dem deutschen Druck übertragen), nicht Dalmans Wortlaut.<br>
+      Uferlinie und Orte: © OpenStreetMap-Mitwirkende (ODbL) · Gelände: Terrain Tiles auf AWS (Mapzen, SRTM u. a.).<br>
+      Skizze: Kamerastandorte, Höhen, Blickrichtungen und Bildwinkel sind geschätzt (nur Tafel 56 nennt Datum und Höhe); die Fotos sind noch nicht aufs Gelände gelegt.
+    </div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+// ================= Daten =================
+const UFER = [[35.52328,32.81224],[35.51836,32.82025],[35.51629,32.82596],[35.51721,32.83196],[35.51929,32.8369],[35.52246,32.84195],[35.5249,32.84316],[35.52657,32.84257],[35.5249,32.8434],[35.52544,32.84397],[35.527,32.84379],[35.52554,32.84408],[35.52478,32.84536],[35.5267,32.84844],[35.52796,32.84769],[35.52847,32.84812],[35.52753,32.84791],[35.52736,32.84883],[35.52806,32.84853],[35.52766,32.84947],[35.52861,32.85079],[35.53021,32.85136],[35.53076,32.85277],[35.53216,32.85332],[35.53155,32.85463],[35.53277,32.85319],[35.53324,32.85374],[35.53298,32.85587],[35.53465,32.85722],[35.53478,32.85964],[35.53569,32.86147],[35.53899,32.86384],[35.54046,32.86565],[35.53925,32.86528],[35.54004,32.86641],[35.54389,32.86936],[35.54464,32.87066],[35.54712,32.87145],[35.54916,32.87113],[35.55245,32.87264],[35.5539,32.87232],[35.5587,32.8736],[35.55978,32.87326],[35.55949,32.87404],[35.55999,32.87451],[35.56127,32.87426],[35.56457,32.87531],[35.56771,32.87968],[35.57596,32.87999],[35.57856,32.88122],[35.58022,32.88294],[35.58239,32.88361],[35.58283,32.88488],[35.5853,32.88626],[35.59177,32.88799],[35.59219,32.88864],[35.59135,32.88962],[35.59239,32.89072],[35.59397,32.89034],[35.59443,32.89113],[35.59509,32.89065],[35.5955,32.89122],[35.59653,32.89082],[35.59935,32.89163],[35.60403,32.89516],[35.6084,32.89644],[35.61795,32.89362],[35.61872,32.89257],[35.62171,32.89096],[35.62154,32.88897],[35.62257,32.88974],[35.62403,32.88908],[35.62727,32.88564],[35.62701,32.88462],[35.62966,32.88308],[35.62997,32.88178],[35.63514,32.87652],[35.64356,32.86434],[35.64291,32.86118],[35.64185,32.8603],[35.64335,32.86083],[35.64336,32.85999],[35.64432,32.85952],[35.64288,32.85887],[35.64485,32.85887],[35.64738,32.85374],[35.64909,32.84821],[35.64976,32.84164],[35.64922,32.8395],[35.64718,32.83724],[35.64541,32.83654],[35.64353,32.83423],[35.64138,32.83408],[35.64232,32.8339],[35.64193,32.83335],[35.6426,32.82989],[35.64473,32.82551],[35.64539,32.82181],[35.64534,32.81643],[35.64428,32.81054],[35.64301,32.80867],[35.6417,32.80231],[35.63981,32.79815],[35.64105,32.79415],[35.64074,32.79254],[35.63928,32.78932],[35.63749,32.78808],[35.6356,32.78536],[35.63652,32.78501],[35.63566,32.78378],[35.6368,32.78213],[35.63672,32.77966],[35.64031,32.77318],[35.63833,32.76931],[35.63878,32.76553],[35.63699,32.76138],[35.63643,32.75671],[35.63541,32.75451],[35.63602,32.7531],[35.6356,32.75118],[35.63365,32.74696],[35.63394,32.74469],[35.62846,32.73623],[35.61683,32.72238],[35.61626,32.72044],[35.61362,32.7176],[35.60513,32.71089],[35.59968,32.70806],[35.59663,32.70743],[35.5961,32.70786],[35.59428,32.70627],[35.58964,32.70608],[35.58839,32.70551],[35.58711,32.7062],[35.58549,32.70602],[35.58551,32.70675],[35.58426,32.70588],[35.58153,32.70679],[35.57772,32.70974],[35.57847,32.71044],[35.57755,32.71066],[35.57577,32.7137],[35.57626,32.71385],[35.57456,32.71477],[35.57312,32.71798],[35.57151,32.72024],[35.56998,32.72105],[35.56868,32.72388],[35.56854,32.72515],[35.57069,32.72729],[35.56994,32.72859],[35.56947,32.73277],[35.57021,32.73415],[35.56939,32.73572],[35.56681,32.74825],[35.56422,32.75066],[35.56284,32.75535],[35.56123,32.75836],[35.55445,32.76544],[35.55165,32.76687],[35.55074,32.76852],[35.5486,32.76921],[35.54804,32.77004],[35.54738,32.77331],[35.54564,32.77729],[35.5461,32.77855],[35.54559,32.78047],[35.5448,32.78242],[35.54479,32.78138],[35.54439,32.78172],[35.54367,32.78616],[35.54423,32.78633],[35.5433,32.78782],[35.54263,32.79371],[35.54155,32.7943],[35.54062,32.79715],[35.54,32.797],[35.53941,32.79765],[35.53969,32.79817],[35.53633,32.80146],[35.53406,32.80214],[35.5318,32.8041],[35.52877,32.80553],[35.52589,32.8107],[35.52328,32.81224]];   // OSM natural=water „Sea of Galilee“, Außenring vereinfacht (~40 m)
+const SEESPIEGEL = -210;
+const DEM_TXT = '';
+const TORE = [
+  { de:'Tiberias', lon:35.5390, lat:32.7930, hoch:150, he:'טְבֶרְיָה', heL:'Tvérja', heD:'nach Kaiser Tiberius', ar:'طبريا', arL:'Ṭabariyyā', arD:'Tiberias' },
+  { de:'Tel Kinrot', lon:35.5410, lat:32.8697, hoch:150, he:'תֵּל כִּנְרוֹת', heL:'Tel Kinrót', heD:'Hügel von Kinneret', ar:'تل العريمة', arL:'Tall al-ʿUraima', arD:'Hügel el-ʿOreme', zusatz:'biblisches Kinneret (Jos 19,35)' },
+  { de:'Tabgha', lon:35.5495, lat:32.8730, hoch:150, he:'טַבְּחָה', heL:'Tabcha', heD:'von griech. Heptapegon, Sieben Quellen', ar:'الطابغة', arL:'aṭ-Ṭābigha', arD:'Tabgha' },
+  { de:'Kafarnaum', lon:35.5750, lat:32.8807, hoch:150, he:'כְּפַר נַחוּם', heL:'Kfar Nachúm', heD:'Dorf des Nachum', ar:'تل حوم', arL:'Tall Ḥūm', arD:'Hügel Hum' },
+  { de:'Magdala', lon:35.5170, lat:32.8255, hoch:150, he:'מִגְדָּל', heL:'Migdál', heD:'Turm', ar:'المجدل', arL:'al-Madschdal', arD:'der Turm' },
+  { de:'Kursi', lon:35.6501, lat:32.8257, hoch:150, he:'כּוּרְסִי', heL:'Kúrsi', heD:'Kursi', ar:'الكرسي', arL:'al-Kursī', arD:'der Stuhl' },
+  { de:'Hippos', lon:35.6580, lat:32.7790, hoch:150, he:'סוּסִיתָא', heL:'Sussíta', heD:'Stute (griech. Hippos, Pferd)', ar:'قلعة الحصن', arL:'Qalʿat al-Ḥiṣn', arD:'Burg der Festung' },
+  { de:'Samach', lon:35.5850, lat:32.7050, hoch:150, he:'צֶמַח', heL:'Zémach', heD:'Spross', ar:'سمخ', arL:'Samach', arD:'Samach' },
+  { de:'Bet Jerach', lon:35.5720, lat:32.7180, hoch:150, he:'בֵּית יֶרַח', heL:'Bet Jérach', heD:'Haus des Mondes', ar:'خربة الكرك', arL:'Chirbat al-Karak', arD:'Ruine el-Kerak' },
+  { de:'Degania', lon:35.5770, lat:32.7098, hoch:150, he:'דְּגַנְיָה', heL:'Deganja', heD:'von dagan, Getreide', ar:'دجانيا', arL:'Dagānyā', arD:'Degania' },
+  { de:'Safed', lon:35.4960, lat:32.9646, hoch:150, he:'צְפַת', heL:'Zfat', heD:'Ausschau', ar:'صفد', arL:'Ṣafad', arD:'Safed' },
+];
+const HE = (w, l, d) => `<bdi class="he" lang="he" dir="rtl">${w}</bdi> (<i>${l}</i>, „${d}“)`;
+
+// Fotos: Passpunkte (Bildpixel im Scan -> Breite, Länge), wie in draufsichten.html
+const AUFNAHMEN = [
+  { id:57, titel:'Safed in Obergaliläa', tafel:'Tafel 57',
+    fakten:'Morgenaufnahme · Blick nach Süd-Südost',
+    orig:'https://a.openbible.info/labs/ai-aerial-photos/images/plate057.jpg',
+    ki:'https://a.openbible.info/labs/ai-aerial-photos/ai-images/plate057.jpg',
+    link:'https://www.openbible.info/labs/ai-aerial-photos/#plate-57',
+    pose:{ lat:32.99, lon:35.487, alt:1800, kurs:165, neigung:28, fov:39 },
+    text:[`<p>Safed liegt 838 m hoch, gut sichtbar von weitem, nur 12 km nördlich des Sees, rund um seinen Burghügel und umgeben von Obstgärten.</p>`, `<p>Safed, ${HE('צְפַת','Zfat','Ausschau, Späherort')}, ist der höchste Vorposten zwischen dem Wadi et-Tawahin im Westen und dem Wadi ʿEn el-Hamra im Osten. Im Westen das jüdische Viertel, im Vordergrund die muslimischen Viertel.</p><p>Wegen seiner Höhe könnte hier nach dem Talmud eines der Feuersignale gebrannt haben, mit denen der Neumond weitergemeldet wurde.</p>`, `<p>In beträchtlicher Höhe von 838 m und weithin sichtbar, nur 12 km nördlich des Sees von Tiberias, liegt die Stadt Safed – Zefat, umgeben von Obstgärten, um ihren jetzt unbefestigten Burghügel gedrängt. Dieser Hügel ist als höchster Vorposten der Erhebung zwischen dem Wadi et-Tawahin im Westen, bzw. seinem Oberlauf Wadi ed-Dschinn, und dem Wadi ʿEn el-Hamra im Osten anzusehen. Das jüdische Viertel liegt im Westen, die muslimischen Viertel im Vordergrund. Der wichtigste Zugang von Süden führt durch das Wadi ʿEn el-Hamra, während die Fahrstraße von Tiberias, die einen weiten östlichen Umweg macht, nur dort sichtbar ist, wo sie von Osten hereinkommt. Zu sehen sind das Dorf Biria und tiefer ʿEn ez-Zetun, weiter Kaddita über dem obersten Ende des Wadi ed-Dschinn und Tetaba am Wadi el-Amuka, das zum Hulesee hinabführt.</p><p>Safed wurde groß als Mittelpunkt eines Bezirks unter arabischer Herrschaft und durch spätere jüdische Einwanderung. In der früheren Geschichte erscheint es nur als ein Ort, den Josephus im Aufstand gegen die Römer befestigte; wegen seiner hohen Lage mag es für die Feuersignale des Neumonds gedient haben. Obergaliläa, nur im Norden von der Straße von Damaskus nach Tyrus durchquert, war ein Hinterland Palästinas; dass Safed für Wagenverkehr aus der Tiefe nur auf einem langen Umweg zugänglich gemacht werden konnte, ist ein weiterer Beleg dafür.</p>`] },
+  { id:54, titel:'Kinneret und et-Tabera', tafel:'Tafel 54',
+    fakten:'Morgenaufnahme · Blick nach Südosten',
+    orig:'https://a.openbible.info/labs/ai-aerial-photos/images/plate054.jpg',
+    ki:'https://a.openbible.info/labs/ai-aerial-photos/ai-images/plate054.jpg',
+    link:'https://www.openbible.info/labs/ai-aerial-photos/#plate-54',
+    pose:{ lat:32.884, lon:35.526, alt:900, kurs:130, neigung:30, fov:39 },
+    text:[`<p>Die Nordwestecke des Sees: Ein Kalkrücken reicht hier mit dem Hügel Tell el-ʿOreme bis ans Wasser – die Stätte des alten Kinneret.</p>`, `<p>Auf dem Hügel lag nach Dalman das alte Kinneret (Jos 19,35), heute ${HE('תֵּל כִּנְרוֹת','Tel Kinrót','Hügel von Kinneret')}. Die Uferstraße von Tiberias muss ihn im Norden umgehen; sie gehörte zum „Weg des Meeres“ (Jes 8,23) und zur Via Maris zwischen Damaskus und Kairo.</p><p>Östlich die fruchtbare Ebene der Quellen von ʿEn et-Tabera, griechisch Heptapegon („Sieben Quellen“), heute ${HE('טַבְּחָה','Tabcha','Sieben Quellen, verkürzt')}. Kafarnaum liegt nur 3 km weiter östlich – ein Luftbild davon blieb laut Dalman in Privatbesitz.</p>`, `<p>An der Nordwestecke des Sees von Tiberias erreicht ein Ausläufer des Kalkgebirges mit dem Hügel Tell el-ʿOreme den See. Er zwingt die von Tiberias kommende Uferstraße, ihn im Norden zu umgehen und erst dann wieder zum Nordufer hinabzusteigen. Wichtiger aber war die nordöstliche Fortsetzung der Straße zur mittelalterlichen Jordanbrücke und nach Damaskus, denn sie bildete einen Teil des „Weges des Meeres“ von Jesaja 8,23 und der Via Maris, die im arabischen Mittelalter Damaskus und Kairo verband. Zu dieser Straße gehörte der Chan el-Minye, seit der Aufnahme fast ganz abgetragen; bei ihm hat man zu Unrecht Kafarnaum oder Betsaida gesucht.</p><p>Unter Benutzung eines alten Kanals wurde jüngst eine neue Kunststraße über das Vorgebirge gebaut. Neben ihr steht das Hospiz des Deutschen Vereins vom Heiligen Lande mit Gärten und Bananenpflanzungen am Ufer und einer Eukalyptusallee zu den Wirtschaftsgebäuden. Auf der Hügelkuppe liegt die Siedlungsstätte el-ʿOreme, das alte Kinneret (Jos 19,35). Im Hintergrund steigt die Fahrstraße von Tiberias nach Safed mit einer Kehre aus der Ebene el-Ruwer am Westufer auf; eine Verbindungsstraße führt zur Dampferlandestelle. Am Südfuß des Hügels liegt das Quellbecken ʿEn et-Tine. Im Osten die gut bebaute Ebene der Quellen von ʿEn et-Tabera – Heptapegon, die im Bild nicht mehr zu sehen sind; das kurze Tal Challet es-Sammak mündet von Nordwesten in diese Ebene. Kafarnaum liegt nur 3 km weiter östlich. Eine Luftaufnahme davon existiert in Privatbesitz, ist aber leider der Öffentlichkeit noch nicht zugänglich gemacht worden.</p>`] },
+  { id:56, titel:'Tiberias von oben', tafel:'Tafel 56',
+    fakten:'20. Januar 1918, 15:30 Uhr · 2 000 m · Brennweite 25 cm · FA 304, Bild Nr. 427 · Blick nach Norden',
+    orig:'https://a.openbible.info/labs/ai-aerial-photos/images/plate056.jpg',
+    ki:'https://a.openbible.info/labs/ai-aerial-photos/ai-images/plate056.jpg',
+    link:'https://www.openbible.info/labs/ai-aerial-photos/#plate-56',
+    pose:{ lat:32.774, lon:35.536, alt:2000, kurs:0, neigung:62, fov:39 },
+    text:[`<p>Tiberias an einem Januarnachmittag 1918 von oben: Die Umgebung liegt schon im Schatten des Berges, nur die flachen Dächer der Stadt leuchten.</p>`, `<p>Tiberias, ${HE('טְבֶרְיָה','Tvérja','nach Kaiser Tiberius benannt')}, sperrt mit seiner Mauer die Uferstraße – darum war die tief gelegene Stadt militärisch wichtig. Zugleich zeigt das Bild, wie schmal das Uferland ist: Es kann keine größere Stadt ernähren.</p><p>Gut zu erkennen sind die Straßen vor der Stadt, die Schottische Mission, die italienische Schule und die Friedhöfe, dazu der alte Saumpfad nach Lubiye.</p>`, `<p>Die Umgebung von Tiberias liegt im Schatten des Berges; von der Stadt leuchten nur ihre flachen Dächer heraus. Deutlich treten die Straßen außerhalb der Stadt hervor, die Schottische Mission, die italienische Schule und die Friedhöfe. Zu den unter Nr. 55 genannten Wegen kommt der alte Weg nach Lubiye, jetzt ein Saumpfad, der die nördliche Kehre der Fahrstraße abschneidet.</p><p>Beide Bilder zeigen, dass die alte Stadt wie die heutige die Uferstraße sperrt und darum trotz ihrer tiefen Lage militärische Bedeutung besitzt, aber auch, wie schmal das Uferland ist, das hier einer größeren Stadt keinen Unterhalt bietet. Die antike Stadt weiter südlich hatte den Vorteil, dass sie zusammen mit ihrer Festung eine noch vollständigere Sperre bildete. Damals, als Uferland und nördliches Jordantal dichter bevölkert waren, war der Verkehr am Ufer zweifellos viel lebhafter als heute.</p>`] },
+  { id:55, titel:'Tiberias und der Aufstieg zur Hochebene', tafel:'Tafel 55',
+    fakten:'Mittagsaufnahme · Blick nach Nordosten',
+    orig:'https://a.openbible.info/labs/ai-aerial-photos/images/plate055.jpg',
+    ki:'https://a.openbible.info/labs/ai-aerial-photos/ai-images/plate055.jpg',
+    link:'https://www.openbible.info/labs/ai-aerial-photos/#plate-55',
+    pose:{ lat:32.776, lon:35.514, alt:800, kurs:40, neigung:24, fov:39 },
+    text:[`<p>Tiberias zur Mittagszeit, noch ganz von seiner Mauer umschlossen, die Befestigungen reichen bis in den See.</p>`, `<p>Durch Tore im Süden, Westen, Nordwesten und Norden laufen die Wege: am See entlang nach Süden ins Jordantal und nach Norden Richtung Safed, steil hinauf nach Westen zur Jesreelebene und nach Akko, in einer Kehre nach Nazaret.</p><p>Südlich am See erstreckt sich das antike Tiberias bis zum Bergsporn Kasr el-Bint, auf dem die Festung des Herodes Antipas stand. Ganz in der Ferne erscheinen der Dschebel ed-Dahi und der Tabor, ${HE('הַר תָּבוֹר','Har Tavór','Berg Tabor')}.</p>`, `<p>Die heutige und mittelalterliche Stadt et-Tabariye, noch ganz ummauert, hat Befestigungen, die bis in den See hineinreichen, und Öffnungen in der Mauer im Süden, Westen, Nordwesten und Norden, die ihren Hauptzugängen entsprechen. Am See führt die Straße nach Süden ins Jordantal und nach Beisan, nach Norden Richtung Safed. Die steile Weststraße zur Jesreelebene und nach Akko und die nach Norden biegende Fahrstraße nach Nazaret müssen den Steilrand des Grabens überwinden.</p><p>An der Nordwestecke der heutigen Stadt liegt die Zitadelle, am Westtor das deutsche Gasthaus, im Norden die Gebäude der Schottischen Mission, am See das Franziskanerkloster und vor dem Tor die Schule der italienischen Franziskanerinnen. Südlich am See erstreckt sich das Gelände des antiken Tiberias bis zum Bergsporn Kasr el-Bint, der die Festung des Herodes Antipas trug. Jenseits des Bergrands erscheint der gegenüberliegende Rand der Sahl el-Ahma, und aus noch größerer Ferne der Dschebel ed-Dahi und der Tabor.</p>`] },
+  { id:52, titel:'Das Südende des Sees', tafel:'Tafel 52',
+    fakten:'Nachmittagsaufnahme · bei Dalman „Blick nach Südwesten“; der Bildinhalt (Golan oben, Jarmuk rechts) spricht für Blick nach Osten – hier so angesetzt',
+    orig:'https://a.openbible.info/labs/ai-aerial-photos/images/plate052.jpg',
+    ki:'https://a.openbible.info/labs/ai-aerial-photos/ai-images/plate052.jpg',
+    link:'https://www.openbible.info/labs/ai-aerial-photos/#plate-52',
+    pose:{ lat:32.728, lon:35.47, alt:2500, kurs:100, neigung:16, fov:39 },
+    text:[`<p>Hinter der Ebene Sahl el-Ahma liegt das südliche Drittel des Sees, 208 m unter dem Meeresspiegel, dahinter steil der Golan.</p>`, `<p>Der See, ${HE('יָם כִּנֶּרֶת','Jam Kinéret','See Kinneret')}, ist nur nach Süden zum Jordangraben offen. Dort fließt der Jordan, ${HE('הַיַּרְדֵּן','ha-Jardén','der Herabsteigende')}, ab; zwischen zwei alten Armen lag el-Kerak, ${HE('בֵּית יֶרַח','Bet Jérach','Haus des Mondes')}, daneben die jüdische Farm Degania.</p><p>Gegenüber der Tafelberg des antiken Hippos, darüber Fik (Afek); im Süden schneidet der Jarmuk tief in die Hochfläche.</p>`, `<p>Hinter dem Südhang der nach Westen ansteigenden Ebene Sahl el-Ahma erscheint das südliche Drittel des Sees, eingesenkt in den Grabenbruch Palästinas, 208 m unter dem Meeresspiegel. Er ist nur gegen den Jordangraben offen und doch durch eine niedrige Bodenschwelle gestaut, durch die der Jordan an der Westseite abfließt. Ursprünglich gab es zwei zusammenlaufende Abflüsse, zwischen denen el-Kerak – Bet Jerach lag; östlich davon die jüdische Farm Degania. Der Fluss windet sich dann weiter, neben ihm el-ʿAbediye mit seinem Palmenhain. Vorher mündet von Westen das Wadi Fedschdschas, das den Gebirgsrücken am Grabenrand durchbrochen hat und sich ein Stück aufwärts durch die Sahl el-Ahma verfolgen lässt. Am Westufer des Sees die jüdische Kolonie Kinneret, am Südufer der Bahnhof Samach.</p><p>Drüben die Golanhochfläche, die steil zum See abfällt und vom Tal von Fik durchbrochen wird. Davor steht der Tafelberg des antiken Hippos; darüber das Dorf Fik – Afek, parallel dazu das Wadi es-Samak. Nach Süden endet die Hochfläche an dem tiefen Einschnitt des Jarmuk, des größten Nebenflusses des Jordan. Sein Lauf lässt sich aufwärts bis zur Einmündung des Rakkad und darüber hinaus verfolgen. Sichtbar sind der vom Golan kommende Nebenfluss Wadi el-Masʿud und besonders der Lauf des Jarmuk durch die Jordanebene. Gadara – Umm Qes liegt auf der Höhe südlich des Jarmuk, jenseits des rechten Bildrands.</p>`] },
+  { id:53, titel:'Das Ostufer', tafel:'Tafel 53',
+    fakten:'Mittagsaufnahme im Winter · von Samach am Südufer, Blick nach Nord-Nordost',
+    orig:'https://a.openbible.info/labs/ai-aerial-photos/images/plate053.jpg',
+    ki:'https://a.openbible.info/labs/ai-aerial-photos/ai-images/plate053.jpg',
+    link:'https://www.openbible.info/labs/ai-aerial-photos/#plate-53',
+    pose:{ lat:32.698, lon:35.582, alt:420, kurs:22, neigung:5, fov:46 },
+    text:[`<p>Von Samach am Südufer über den See zum Ostufer: dahinter der rund 500 m hohe Abhang zum Golan, ganz hinten der verschneite Hermon.</p>`, `<p>Am Hang der Tafelberg des antiken Hippos, ${HE('סוּסִיתָא','Sussíta','Stute – wie griechisch Hippos, Pferd')}; am Ufer, kaum zu erkennen, Kursi, das man mit Gergesa gleichgesetzt hat. Hierher, ans Ostufer, gehören nach Dalman die Speisungswunder Jesu.</p><p>Über allem der Hermon, ${HE('הַר חֶרְמוֹן','Har Chermón','Berg Hermon')}, 2 759 m, ganz mit Schnee bedeckt – daran sieht man, dass das Bild im Winter entstand.</p>`, `<p>Von Samach am Südufer des Sees überblickt das Bild das Ostufer und den rund 500 m über den See ansteigenden Hang zur Golanhochfläche. In diesen Hang ist der Tafelberg des antiken Hippos eingesetzt. Am Ufer, wenn auch nicht erkennbar, liegt Kursi, das man manchmal mit Gergesa gleichgesetzt hat. Darüber der Hermon, ganz mit Schnee bedeckt, 2 759 m hoch – woran man sieht, dass die Aufnahme im Winter gemacht wurde. Daneben die erloschenen Vulkane des nördlichen Golan: Tell Abu en-Neda mit 1 257 m und weiter rechts Tell Abu Jusuf mit 1 029 m. Nahe dem Ufer am linken Bildrand, aber unsichtbar, liegt das alte Betsaida-Julias. Die wunderbaren Speisungen Jesu gehören an dieses Ostufer des Sees.</p><p>Erhebungen, die hinter dem Kamel in der Bildmitte aus der Tiefe auftauchen, zeigen, dass das Südufer nicht ganz flach ist, wenn auch nicht felsig. Auch hier erscheint der See als ein eng umschlossenes, nur nach Süden offenes Becken des Grabenbruchs, vom Toten Meer unterschieden durch sein süßes Wasser, die Bebaubarkeit seines – wenn auch schmalen – Uferlandes und seine engere Beziehung zur umgebenden fruchtbaren Hochfläche.</p>`] }
+];
+
+// ================= Geometrie =================
+const LAT0 = 32.8200, LON0 = 35.5700;
+const MX = 111320 * Math.cos(LAT0 * Math.PI / 180), MY = 110574;
+const enu = (lat, lon) => [(lon - LON0) * MX, (lat - LAT0) * MY];
+const lon2x = lon => (lon + 180) / 360;
+const lat2y = lat => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+const y2lat = y => 360 / Math.PI * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - 90;
+const x2lon = x => x * 360 - 180;
+
+function homographie(paare) {
+  const P = paare.map(([u, v, la, lo]) => [u, v, lon2x(lo), lat2y(la)]);
+  const mu = [0, 0, 0, 0]; P.forEach(p => p.forEach((q, i) => mu[i] += q / P.length));
+  const su = Math.sqrt(P.reduce((s, p) => s + (p[0] - mu[0]) ** 2 + (p[1] - mu[1]) ** 2, 0) / P.length);
+  const sx = Math.sqrt(P.reduce((s, p) => s + (p[2] - mu[2]) ** 2 + (p[3] - mu[3]) ** 2, 0) / P.length);
+  const N = Array.from({ length: 8 }, () => new Array(9).fill(0));
+  for (const p of P) {
+    const u = (p[0] - mu[0]) / su, v = (p[1] - mu[1]) / su, X = (p[2] - mu[2]) / sx, Y = (p[3] - mu[3]) / sx;
+    for (const r of [[u, v, 1, 0, 0, 0, -X * u, -X * v, X], [0, 0, 0, u, v, 1, -Y * u, -Y * v, Y]])
+      for (let i = 0; i < 8; i++) { for (let j = 0; j < 8; j++) N[i][j] += r[i] * r[j]; N[i][8] += r[i] * r[8]; }
+  }
+  for (let i = 0; i < 8; i++) {
+    let m = i; for (let k = i + 1; k < 8; k++) if (Math.abs(N[k][i]) > Math.abs(N[m][i])) m = k;
+    [N[i], N[m]] = [N[m], N[i]];
+    for (let k = 0; k < 8; k++) if (k !== i) { const f = N[k][i] / N[i][i]; for (let j = i; j < 9; j++) N[k][j] -= f * N[i][j]; }
+  }
+  const h = N.map((r, i) => r[8] / r[i]);
+  return (u, v) => { u = (u - mu[0]) / su; v = (v - mu[1]) / su; const w = h[6] * u + h[7] * v + 1;
+    return [((h[0] * u + h[1] * v + h[2]) / w) * sx + mu[2], ((h[3] * u + h[4] * v + h[5]) / w) * sx + mu[3]]; };
+}
+function affin(paare) {
+  const P = paare.map(([u, v, la, lo]) => [u, v, lon2x(lo), lat2y(la)]);
+  const loese = k => {
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], r = [0, 0, 0];
+    for (const p of P) { const z = [p[0], p[1], 1]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) A[i][j] += z[i] * z[j]; r[i] += z[i] * p[k]; } }
+    const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(A); return [0, 1, 2].map(i => det(A.map((row, ri) => row.map((v, ci) => ci === i ? r[ri] : v))) / D);
+  };
+  const ax = loese(2), ay = loese(3);
+  return (u, v) => [ax[0] * u + ax[1] * v + ax[2], ay[0] * u + ay[1] * v + ay[2]];
+}
+// Kamerapose (geschätzt) -> Standort und Sichtpyramide; die Bildecken werden auf das Gelände geworfen
+for (const a of AUFNAHMEN) {
+  const [e, n] = enu(a.pose.lat, a.pose.lon);
+  a.kamPos = [e, n, a.pose.alt]; a.blick = a.pose.kurs; a.hoeheMeer = a.pose.alt;
+}
+function strahl(a, sx, sy) {   // sx, sy in −1…1 (Bildmitte 0), Rückgabe: Bodenpunkt [e, n, z]
+  const k = a.pose.kurs * Math.PI / 180, t = a.pose.neigung * Math.PI / 180;
+  const hf = Math.tan(a.pose.fov * Math.PI / 360), vf = hf * 13 / 18;
+  const f = [Math.sin(k) * Math.cos(t), Math.cos(k) * Math.cos(t), -Math.sin(t)];
+  const r = [Math.cos(k), -Math.sin(k), 0];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const d = [0, 1, 2].map(i => f[i] + r[i] * hf * sx + u[i] * vf * sy);
+  const L = Math.hypot(...d); const D = d.map(x => x / L);
+  let P = a.kamPos.slice();
+  for (let s = 0; s < 30000; s += 60) {
+    const q = [a.kamPos[0] + D[0] * s, a.kamPos[1] + D[1] * s, a.kamPos[2] + D[2] * s];
+    if (q[2] <= hoehe(q[0], q[1])) return [q[0], q[1], hoehe(q[0], q[1])];
+    P = q;
+  }
+  return [P[0], P[1], Math.max(hoehe(P[0], P[1]), P[2])];   // über dem Horizont: Strahl nach 30 km abgebrochen
+}
+function pyramide(a) {
+  a.ecken3 = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => strahl(a, x, y));
+  a.ecken = a.ecken3.map(p => [p[0], p[1]]);
+  const m = strahl(a, 0, 0); a.mitte = [m[0], m[1]];
+  a.breiteM = Math.hypot(strahl(a, 1, 0)[0] - strahl(a, -1, 0)[0], strahl(a, 1, 0)[1] - strahl(a, -1, 0)[1]);
+  a.netz = [];
+}
+
+// ================= Gelände =================
+const GEL = { w: -14000, o: 14000, s: -16000, n: 19500, schritt: 450 };   // Meter um den Ursprung
+GEL.nx = Math.round((GEL.o - GEL.w) / GEL.schritt) + 1; GEL.ny = Math.round((GEL.n - GEL.s) / GEL.schritt) + 1;
+GEL.z = new Float32Array(GEL.nx * GEL.ny);
+const DEM = null;
+function demHoehe(lat, lon) { return 0;
+  const N = DEM.z.length - 1, M = DEM.z[0].length - 1;
+  let fi = (DEM.la1 - lat) / (DEM.la1 - DEM.la0) * N, fj = (lon - DEM.lo0) / (DEM.lo1 - DEM.lo0) * M;
+  fi = Math.max(0, Math.min(N, fi)); fj = Math.max(0, Math.min(M, fj));
+  const i = Math.min(N - 1, Math.floor(fi)), j = Math.min(M - 1, Math.floor(fj)), a = fi - i, b = fj - j, Z = DEM.z;
+  return Z[i][j] * (1 - a) * (1 - b) + Z[i][j + 1] * (1 - a) * b + Z[i + 1][j] * a * (1 - b) + Z[i + 1][j + 1] * a * b;
+}
+const latVon = n => LAT0 + n / MY, lonVon = e => LON0 + e / MX;
+function gelaendeAusDem() {
+  for (let j = 0; j < GEL.ny; j++) for (let i = 0; i < GEL.nx; i++)
+    GEL.z[j * GEL.nx + i] = demHoehe(latVon(GEL.s + j * GEL.schritt), lonVon(GEL.w + i * GEL.schritt));
+}
+gelaendeAusDem();
+function hoehe(e, n) {   // bilinear im Geländeraster
+  let fi = (e - GEL.w) / GEL.schritt, fj = (n - GEL.s) / GEL.schritt;
+  fi = Math.max(0, Math.min(GEL.nx - 1.001, fi)); fj = Math.max(0, Math.min(GEL.ny - 1.001, fj));
+  const i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j, Z = GEL.z, w = GEL.nx;
+  return Z[j * w + i] * (1 - a) * (1 - b) + Z[j * w + i + 1] * a * (1 - b) + Z[(j + 1) * w + i] * (1 - a) * b + Z[(j + 1) * w + i + 1] * a * b;
+}
+// genaueres Gelände aus den AWS-Höhenkacheln (Zoom 15), sonst bleibt das Ersatzraster
+async function gelaendeLaden() {
+  const z = 11, n2 = 1 << z;
+  const tx = lon => Math.floor(lon2x(lon) * n2), ty = lat => Math.floor(lat2y(lat) * n2);
+  const x0 = tx(lonVon(GEL.w)), x1 = tx(lonVon(GEL.o)), y0 = ty(latVon(GEL.n)), y1 = ty(latVon(GEL.s));
+  const kacheln = new Map();
+  const jobs = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) jobs.push(new Promise((ok, fehl) => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      kacheln.set(x + '/' + y, g.getImageData(0, 0, 256, 256).data); ok(); };
+    img.onerror = fehl;
+    img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+  }));
+  await Promise.all(jobs);
+  const roh = (lat, lon) => {
+    const X = lon2x(lon) * n2 * 256, Y = lat2y(lat) * n2 * 256;
+    const px = Math.floor(X), py = Math.floor(Y);
+    const d = kacheln.get(Math.floor(px / 256) + '/' + Math.floor(py / 256)); if (!d) return null;
+    const k = ((py % 256) * 256 + (px % 256)) * 4;
+    return d[k] * 256 + d[k + 1] + d[k + 2] / 256 - 32768;
+  };
+  for (let j = 0; j < GEL.ny; j++) for (let i = 0; i < GEL.nx; i++) {
+    const h = roh(latVon(GEL.s + j * GEL.schritt), lonVon(GEL.w + i * GEL.schritt));
+    if (h != null) GEL.z[j * GEL.nx + i] = h;
+  }
+}
+
+// ================= Szene aufbauen =================
+let UEBERHOEHUNG = 1;   // nur für die Flughöhe: 1 = maßstäblich, 4 = gestaucht (Standard)
+let szene = null;
+function szeneBauen() {
+  const tris = [], linien = [], waende = [];
+  const L = (() => { const v = [-0.55, 0.45, 0.70]; const l = Math.hypot(...v); return v.map(x => x / l); })();
+  const zmin = Math.min(...GEL.z), zmax = Math.max(...GEL.z);
+  const P = (i, j) => [GEL.w + i * GEL.schritt, GEL.s + j * GEL.schritt, GEL.z[j * GEL.nx + i]];
+  for (let j = 0; j < GEL.ny - 1; j++) for (let i = 0; i < GEL.nx - 1; i++) {
+    const a = P(i, j), b = P(i + 1, j), c = P(i, j + 1), d = P(i + 1, j + 1);
+    for (const t of [[a, b, d], [a, d, c]]) {
+      const u = [t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], v = [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]];
+      let nrm = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const nl = Math.hypot(...nrm); nrm = nrm.map(x => x / nl); if (nrm[2] < 0) nrm = nrm.map(x => -x);
+      const lam = Math.max(0, nrm[0] * L[0] + nrm[1] * L[1] + nrm[2] * L[2]);
+      const hz = ((t[0][2] + t[1][2] + t[2][2]) / 3 - zmin) / (zmax - zmin || 1);
+      const k = 0.35 + 0.75 * lam;
+      const mz = (t[0][2] + t[1][2] + t[2][2]) / 3, wasser = Math.max(t[0][2], t[1][2], t[2][2]) < SEESPIEGEL + 3;
+      const r = wasser ? 30 : (34 + 38 * hz) * k, g = wasser ? 52 : (36 + 30 * hz) * k, bl = wasser ? 70 : (40 + 16 * hz) * k;
+      tris.push({ p: t, f: `rgb(${r | 0},${g | 0},${bl | 0})` });
+    }
+  }
+  // Höhenlinien alle 10 m (marching squares)
+  const z0 = Math.ceil((SEESPIEGEL + 10) / 50) * 50;
+  for (let lev = z0; lev <= zmax; lev += 50) {
+    const stark = lev % 250 === 0;
+    for (let j = 0; j < GEL.ny - 1; j++) for (let i = 0; i < GEL.nx - 1; i++) {
+      const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], pts = [];
+      for (let k = 0; k < 4; k++) { const A = q[k], B = q[(k + 1) % 4];
+        if ((A[2] - lev) * (B[2] - lev) < 0) { const t = (lev - A[2]) / (B[2] - A[2]); pts.push([A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1]), lev + 0.5]); } }
+      if (pts.length >= 2) linien.push({ a: pts[0], b: pts[1], f: stark ? 'rgba(226,189,110,.30)' : 'rgba(226,189,110,.13)' });
+      if (pts.length === 4) linien.push({ a: pts[2], b: pts[3], f: stark ? 'rgba(226,189,110,.30)' : 'rgba(226,189,110,.13)' });
+    }
+  }
+  // Uferlinie auf Seespiegelhöhe, dazu eine blasse Wasserfläche
+  const ufer = UFER.map(([lo, la]) => { const [e, n] = enu(la, lo); return [e, n, SEESPIEGEL + 2]; });
+  for (let k = 0; k < ufer.length - 1; k++) linien.push({ a: ufer[k], b: ufer[k + 1], f: 'rgba(255,232,180,.95)', breit: 1.8, oben: true });
+  waende.push({ p: ufer.map(p => [p[0], p[1], SEESPIEGEL + 1]), f: 'rgba(80,120,150,.35)', see: true });
+  for (const a of AUFNAHMEN) pyramide(a);
+  szene = { tris, linien, waende, zmin, zmax };
+}
+
+// ================= Kamera und Projektion =================
+const can = document.getElementById('szene'), g = can.getContext('2d');
+const statik = document.createElement('canvas'), gs = statik.getContext('2d');
+const buehne = document.getElementById('buehne');
+let W = 0, Hh = 0, DPR = 1;
+const UEBERSICHT = { ziel: [0, 900, 2100], azimut: 205, neigung: 21, abstand: 6800, fov: 55 };
+const kam = { ...JSON.parse(JSON.stringify(UEBERSICHT)), modus: 'mit', oben: null, pos: null, auto: false };
+const ALTSTADT = { ziel: [200, 500, -210], azimut: 180, neigung: 38, abstand: 34000, fov: 50 };
+Object.assign(kam, JSON.parse(JSON.stringify(ALTSTADT)), { modus: 'frei' });
+let kamZiel = null;   // für weiche Kamerafahrten
+function groesse() {
+  const r = buehne.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.round(r.width * DPR); Hh = Math.round(r.height * DPR);
+  for (const c of [can, statik]) { c.width = W; c.height = Hh; }
+  schmutzig = true;
+}
+function kamBasis() {
+  let C, F, R, U;
+  if (kam.modus === 'fotograf' && kam.pos) {
+    C = kam.pos; F = [0, 0, -1];
+    const o = kam.oben; const ol = Math.hypot(o[0], o[1]);
+    U = [o[0] / ol, o[1] / ol, 0]; R = [U[1], -U[0], 0];   // Blick senkrecht nach unten: rechts = vorn × oben
+  } else {
+    const az = kam.azimut * Math.PI / 180, ne = kam.neigung * Math.PI / 180;
+    const d = [Math.cos(ne) * Math.sin(az), Math.cos(ne) * Math.cos(az), Math.sin(ne)];
+    C = [kam.ziel[0] + d[0] * kam.abstand, kam.ziel[1] + d[1] * kam.abstand, kam.ziel[2] + d[2] * kam.abstand];
+    F = [-d[0], -d[1], -d[2]];
+    R = [F[1], -F[0], 0]; const rl = Math.hypot(R[0], R[1]) || 1; R = [R[0] / rl, R[1] / rl, 0];
+    U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
+  }
+  const f = (Hh / 2) / Math.tan(kam.fov * Math.PI / 360);
+  return { C, F, R, U, f };
+}
+let B = null;
+function proj(p) {
+  const d = [p[0] - B.C[0], p[1] - B.C[1], p[2] - B.C[2]];
+  const z = d[0] * B.F[0] + d[1] * B.F[1] + d[2] * B.F[2];
+  if (z < 5) return null;
+  const x = d[0] * B.R[0] + d[1] * B.R[1] + d[2] * B.R[2], y = d[0] * B.U[0] + d[1] * B.U[1] + d[2] * B.U[2];
+  return [W / 2 + B.f * x / z, Hh / 2 - B.f * y / z, z];
+}
+
+// ================= Zeichnen =================
+let schmutzig = true;
+const ANZEIGE = { namen: true, stufe: 0, flugzeug: false };   // 0 = nur Mauer, 1 = + Gelände und Namen, 2 = + Flugzeug und Fotos
+function statikZeichnen() {
+  B = kamBasis();
+  gs.setTransform(1, 0, 0, 1, 0, 0); gs.clearRect(0, 0, W, Hh);
+  const liste = [];
+  if (ANZEIGE.stufe >= 1) for (const t of szene.tris) { const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3, k: 0, q, f: t.f }); }
+  for (const a of AUFNAHMEN) if (a.sichtbar > 0 && a.img && a.img.complete && a.img.naturalWidth) for (const t of a.netz) {
+    const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3 - 140, k: 1, q, t, a });
+  }
+  for (const w of szene.waende) { const q = w.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: w.see ? 1e9 : q.reduce((s, x) => s + x[2], 0) / 4 - 220, k: 2, q, f: w.f }); }
+  for (const l of szene.linien) { if (!l.oben && ANZEIGE.stufe < 1) continue; const a = proj(l.a), b = proj(l.b); if (!a || !b) continue; liste.push({ z: (a[2] + b[2]) / 2 - (l.oben ? 400 : 1.5), k: 3, q: [a, b], f: l.f, w: l.breit }); }
+  liste.sort((x, y) => y.z - x.z);
+  for (const e of liste) {
+    if (e.k === 0) { gs.fillStyle = e.f; gs.strokeStyle = e.f; gs.lineWidth = 1; gs.beginPath(); gs.moveTo(e.q[0][0], e.q[0][1]); gs.lineTo(e.q[1][0], e.q[1][1]); gs.lineTo(e.q[2][0], e.q[2][1]); gs.closePath(); gs.fill(); gs.stroke(); }
+    else if (e.k === 1) dreieckBild(gs, e.a.img, e.t.uv, e.q, e.a.sichtbar);
+    else if (e.k === 2) { gs.fillStyle = e.f; gs.beginPath(); e.q.forEach((p, i) => i ? gs.lineTo(p[0], p[1]) : gs.moveTo(p[0], p[1])); gs.closePath(); gs.fill(); }
+    else { gs.strokeStyle = e.f; gs.lineWidth = (e.w || 1) * DPR; gs.beginPath(); gs.moveTo(e.q[0][0], e.q[0][1]); gs.lineTo(e.q[1][0], e.q[1][1]); gs.stroke(); }
+  }
+  namenSetzen();
+}
+function dreieckBild(ctx, img, uv, q, alpha) {
+  const [[s1, t1], [s2, t2], [s3, t3]] = uv, [[X1, Y1], [X2, Y2], [X3, Y3]] = q;
+  const den = (s2 - s1) * (t3 - t1) - (s3 - s1) * (t2 - t1); if (!den) return;
+  const m11 = ((X2 - X1) * (t3 - t1) - (X3 - X1) * (t2 - t1)) / den, m12 = ((X3 - X1) * (s2 - s1) - (X2 - X1) * (s3 - s1)) / den;
+  const m21 = ((Y2 - Y1) * (t3 - t1) - (Y3 - Y1) * (t2 - t1)) / den, m22 = ((Y3 - Y1) * (s2 - s1) - (Y2 - Y1) * (s3 - s1)) / den;
+  const mx = (X1 + X2 + X3) / 3, my = (Y1 + Y2 + Y3) / 3;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath();
+  q.forEach(([x, y], i) => { const l = Math.hypot(x - mx, y - my) || 1, xx = x + (x - mx) / l * 0.7, yy = y + (y - my) / l * 0.7; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); });
+  ctx.closePath(); ctx.clip();
+  ctx.setTransform(m11, m21, m12, m22, X1 - m11 * s1 - m12 * t1, Y1 - m21 * s1 - m22 * t1);
+  ctx.drawImage(img, 0, 0); ctx.restore();
+}
+
+// Namen der Tore als HTML (Schrift liegt über allen Linien)
+const namenEbene = document.getElementById('namen');
+for (const t of TORE) {
+  const d = document.createElement('div'); d.className = 'name';
+  d.title = t.de; d.innerHTML = `<span class="sym">ⓘ</span><div class="zu"><b>${t.de}</b><br>${HE(t.he, t.heL, t.heD)}<br><bdi class="ar" lang="ar" dir="rtl">${t.ar}</bdi> (<i>${t.arL}</i>, „${t.arD}“)${t.zusatz ? '<br>' + t.zusatz : ''}</div>`;
+  d.addEventListener('pointerdown', e => e.stopPropagation());
+  d.addEventListener('click', e => { e.stopPropagation(); d.classList.toggle('offen'); });
+  namenEbene.appendChild(d); t.el = d;
+  const [e, n] = enu(t.lat, t.lon); t.p = [e, n, 0];
+}
+function kopfUnten() { const k = document.getElementById('kopf').getBoundingClientRect(), b = buehne.getBoundingClientRect(); return k.bottom - b.top + 4; }
+function namenSetzen() {
+  const belegt = [[0, 0, 1e5, kopfUnten()]], bb = buehne.getBoundingClientRect();
+  for (const id of ['bNaechste', 'kompass']) { const r = document.getElementById(id).getBoundingClientRect(); if (r.width) belegt.push([r.left - bb.left - 4, r.top - bb.top - 4, r.right - bb.left + 4, r.bottom - bb.top + 4]); }
+  for (const t of TORE) {
+    t.p[2] = hoehe(t.p[0], t.p[1]) + (t.hoch || 14);
+    const q = ANZEIGE.namen && ANZEIGE.stufe >= 1 && kam.modus !== 'fotograf' ? proj(t.p) : null;
+    if (!q || q[0] < 0 || q[0] > W || q[1] < 0 || q[1] > Hh) { t.el.style.display = 'none'; continue; }
+    const x = q[0] / DPR, y = q[1] / DPR, b = 22, h = 22;
+    const kasten = [x - b / 2, y - h - 6, x + b / 2, y - 6];
+    if (!t.el.classList.contains('offen') && belegt.some(k => kasten[0] < k[2] + 3 && kasten[2] > k[0] - 3 && kasten[1] < k[3] + 2 && kasten[3] > k[1] - 2)) { t.el.style.display = 'none'; continue; }
+    belegt.push(kasten);
+    t.el.style.display = ''; t.el.style.left = x + 'px'; t.el.style.top = y + 'px';
+  }
+}
+
+// ================= Flugzeug =================
+const S_FLUG = 30;   // Symbol vergrößert
+const FLUGZEUG = (() => {
+  const box = (x0, x1, y0, y1, z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+  return [
+    { p: box(-6.4, 6.4, -0.2, 1.3, 1.6), f: '#e9d29a' },       // oberer Flügel
+    { p: box(-5.8, 5.8, 0.0, 1.3, 0.0), f: '#cdb37c' },        // unterer Flügel
+    { p: [[-0.45, 3.6, 0.6], [0.45, 3.6, 0.6], [0.3, -4.6, 0.7], [-0.3, -4.6, 0.7]], f: '#b58d52' }, // Rumpf
+    { p: box(-2.1, 2.1, -4.7, -3.7, 0.7), f: '#cdb37c' },      // Höhenleitwerk
+    { p: [[0, -3.6, 0.7], [0, -4.7, 0.7], [0, -4.7, 2.3], [0, -4.0, 2.1]], f: '#9c7a45' }, // Seitenleitwerk
+    { p: [[-1.4, 3.75, 0.2], [1.4, 3.75, 0.2], [1.4, 3.75, 1.2], [-1.4, 3.75, 1.2]], f: 'rgba(255,255,255,.25)' }, // Propellerkreis
+  ];
+})();
+const flug = { pos: [0, 4000, 5000], kurs: 180, phase: 'flug', letzte: -1, laeuft: true, warten: 0 };
+const schild = document.createElement('div'); schild.className = 'name'; schild.title = 'Kamerastandort';
+schild.innerHTML = '<span class="sym">ⓘ</span><div class="zu"></div>';
+schild.addEventListener('pointerdown', e => e.stopPropagation()); schild.addEventListener('click', e => { e.stopPropagation(); schild.classList.toggle('offen'); });
+document.getElementById('namen').appendChild(schild);
+function flugzeugZeichnen() {
+  const c = Math.cos(flug.kurs * Math.PI / 180), s = Math.sin(flug.kurs * Math.PI / 180);
+  const hoehe = flug.pos[2], mitte = [flug.pos[0], flug.pos[1], flugHoehe(hoehe)];
+  const pm = proj(mitte);
+  if (!pm) { schild.style.display = 'none'; return; }
+  // Maßstab so wählen, dass die Spannweite mindestens ~46 px misst (Symbol, nicht maßstäblich)
+  const S = kam.modus === 'schulter' ? 2.2 : Math.max(S_FLUG, 46 * DPR * pm[2] / (B.f * 12.8));
+  const nah = kam.modus === 'schulter';
+  // Lotlinie zum Boden (gestrichelt) und Lichthof
+  const boden = proj([mitte[0], mitte[1], hoehe_(mitte[0], mitte[1])]);
+  if (boden && !nah) { g.save(); g.setLineDash([4 * DPR, 5 * DPR]); g.strokeStyle = 'rgba(255,232,180,.45)'; g.lineWidth = 1 * DPR; g.beginPath(); g.moveTo(pm[0], pm[1]); g.lineTo(boden[0], boden[1]); g.stroke(); g.restore();
+    g.fillStyle = 'rgba(255,232,180,.5)'; g.beginPath(); g.arc(boden[0], boden[1], 3 * DPR, 0, 7); g.fill(); }
+  const r = 34 * DPR, hof = g.createRadialGradient(pm[0], pm[1], 0, pm[0], pm[1], r);
+  hof.addColorStop(0, 'rgba(255,236,180,.55)'); hof.addColorStop(1, 'rgba(255,236,180,0)');
+  if (!nah) { g.fillStyle = hof; g.beginPath(); g.arc(pm[0], pm[1], r, 0, 7); g.fill(); }
+  schild.style.display = nah || pm[1] / DPR - 52 < kopfUnten() ? 'none' : ''; schild.style.left = (pm[0] / DPR) + 'px'; schild.style.top = (pm[1] / DPR - 16) + 'px';
+  schild.querySelector('.zu').textContent = 'Kamera · ' + (Math.round(hoehe / 10) * 10).toLocaleString('de-DE') + ' m über dem Meer';
+  // nur die Lichtspitze der Sichtpyramide, kein Flugzeug
+  g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(pm[0], pm[1], 4.5 * DPR, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,226,150,.9)'; g.lineWidth = 1.5 * DPR; g.beginPath(); g.arc(pm[0], pm[1], 8 * DPR, 0, 7); g.stroke();
+  if (!ANZEIGE.flugzeug) return;
+  const welt = ([x, y, z]) => { const X = x * S, Y = y * S; return [flug.pos[0] + X * c + Y * s, flug.pos[1] - X * s + Y * c, mitte[2] + z * S]; };
+  const teile = FLUGZEUG.map(t => { const q = t.p.map(welt).map(proj); return q.some(x => !x) ? null : { q, f: t.f, z: q.reduce((a, x) => a + x[2], 0) / q.length }; }).filter(Boolean).sort((a, b) => b.z - a.z);
+  for (const t of teile) { g.fillStyle = t.f; g.strokeStyle = 'rgba(40,28,12,.7)'; g.lineWidth = 1; g.beginPath(); t.q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.stroke(); }
+}
+const hoehe_ = (e, n) => hoehe(e, n);
+function flugHoehe(h) { const boden = 770; return boden + (h - boden) / (UEBERHOEHUNG === 1 ? 1 : 4); }
+
+// Stationen und Flugweg
+function stationsPunkt(a) { return a.kamPos.slice(); }
+let WEG = null, wegIndex = 0, WEG_ST = [];   // WEG_ST[i]: Nummer der Aufnahme am Wegpunkt i oder null
+// Annahme: Die Bildoberkante zeigt in Flugrichtung. Jede Fotoposition wird daher in Richtung a.blick angeflogen.
+function anflug(k, laenge) {
+  const a = AUFNAHMEN[k], z = stationsPunkt(a), b = a.blick * Math.PI / 180;
+  return [[z[0] - Math.sin(b) * laenge, z[1] - Math.cos(b) * laenge, z[2]], z];
+}
+function springeZu(k) {   // ohne Animation: Flugzeug steht sofort an der Fotoposition, in Bildrichtung
+  const a = AUFNAHMEN[k];
+  flug.pos = stationsPunkt(a).slice(); flug.kurs = a.blick; WEG = [flug.pos.slice()]; WEG_ST = [k]; wegIndex = 0;
+  kam.modus = 'mit'; flug.laeuft = false; ausloesen(a);
+}
+function flugStart() {
+  const [vor, z] = anflug(0, 2200);
+  WEG = [vor, z]; WEG_ST = [null, 0]; wegIndex = 0; flug.pos = vor.slice(); flug.kurs = AUFNAHMEN[0].blick; flug.phase = 'flug';
+}
+function zurNaechsten() {   // Bogen zur nächsten Fotoposition, zuletzt geradeaus in Bildrichtung
+  const k = (flug.letzte + 1) % AUFNAHMEN.length, [vor, z] = anflug(k, 1300);
+  const a = AUFNAHMEN[flug.letzte], b = a.blick * Math.PI / 180;
+  const weiter = [flug.pos[0] + Math.sin(b) * 700, flug.pos[1] + Math.cos(b) * 700, flug.pos[2]];   // erst ein Stück geradeaus
+  WEG = [flug.pos.slice(), weiter, vor, z]; WEG_ST = [null, null, null, k]; wegIndex = 0; flug.phase = 'flug'; flug.laeuft = true;
+}
+function kamFahrt(z) { if (kam.modus === 'mit' || kam.modus === 'schulter') return; kam.modus = 'frei'; modusKnopf('bUeber'); kamZiel = JSON.parse(JSON.stringify(z)); }
+function bodenBlick(a) {   // Flugzeug, Sichtkegel und Bild am Boden zugleich im Bild
+  const b = hoehe(a.mitte[0], a.mitte[1]), oben = flugHoehe(stationsPunkt(a)[2]);
+  const hoch = oben - b;
+  return { ziel: [a.mitte[0], a.mitte[1], b + hoch * 0.62], azimut: (flug.kurs + 180) % 360, neigung: 22, abstand: Math.max(2600, hoch * 1.5 + a.breiteM * 0.5), fov: 55 };   // hinter dem Flugzeug, Blick in Flugrichtung
+}
+
+// ================= Anzeige der Station =================
+const stEl = document.getElementById('station');
+function stationZeigen(a) {
+  a.stufe = 0;
+  stEl.innerHTML = `
+    <div class="bildbox" style="aspect-ratio:1/1"><canvas class="b-ki" width="900" height="900" style="width:100%;height:100%;display:block"></canvas></div>
+    <div class="symzeile"><button class="info" data-k="aufn" title="Die Aufnahme">ⓘ</button><button class="info tiefer" title="Dalman erzählt – mehrfach drücken vertieft">ⓘ</button></div>
+    <div class="klappe k-aufn"><h2>Aufnahme ${AUFNAHMEN.indexOf(a) + 1} · ${a.titel}</h2>
+    <div class="fakten">${a.tafel} bei Dalman · ${a.fakten} · Kamerastandort etwa ${a.pose.alt.toLocaleString('de-DE')} m über dem Meer, geschätzt (Skizze)</div>
+    <div class="bildnote" style="margin-top:6px">KI-Lesebild von openbible.info (GPT-Image-2): Farben und Einzelheiten sind erfunden, es soll nur das Lesen erleichtern. Die Szene blickt aus Richtung der Kamera in Bildrichtung (Kompass beachten). <a href="${a.orig}" target="_blank" rel="noopener">Originalscan öffnen</a> · <a href="${a.link}" target="_blank" rel="noopener">${a.tafel} bei openbible.info</a>.</div></div>
+    <div class="dalman klappe"><div class="zeile"><b>Dalman erzählt</b><span class="stufe">kurz</span></div><div class="text">${a.text[0]}</div></div>`;
+  infoKnoepfe(stEl);
+  // Bild so drehen, dass Norden oben liegt: Bildoberkante zeigt nach Peilung β -> um β im Uhrzeigersinn drehen
+  const beta = 0;   // ungedreht: so ausgerichtet wie die Aufnahme und die Szene
+  const cv = stEl.querySelector('.b-ki'), ki = new Image();
+  ki.onload = () => {
+    const c = cv.getContext('2d'), w = ki.naturalWidth, h = ki.naturalHeight;
+    const bw = Math.abs(w * Math.cos(beta)) + Math.abs(h * Math.sin(beta)), bh = Math.abs(w * Math.sin(beta)) + Math.abs(h * Math.cos(beta));
+    const sk = Math.min(cv.width / bw, cv.height / bh);
+    c.fillStyle = '#0d0b09'; c.fillRect(0, 0, cv.width, cv.height);
+    c.save(); c.translate(cv.width / 2, cv.height / 2); c.rotate(beta); c.scale(sk, sk); c.drawImage(ki, -w / 2, -h / 2); c.restore();
+  };
+  ki.src = a.ki;
+  const knopf = stEl.querySelector('.tiefer'), box = stEl.querySelector('.dalman'), text = stEl.querySelector('.text'), stufe = stEl.querySelector('.zeile .stufe');
+  const namen = ['kurz', 'mehr', 'ganzer Text'];
+  a.stufe = -1;   // geschlossen; jeder Druck vertieft: kurz → mehr → ganz → zu
+  knopf.onclick = () => {
+    a.stufe = a.stufe >= 2 ? -1 : a.stufe + 1;
+    box.classList.toggle('offen', a.stufe >= 0); knopf.classList.toggle('an', a.stufe >= 0);
+    if (a.stufe < 0) return;
+    text.innerHTML = a.stufe === 0 ? a.text[0] : a.stufe === 1 ? a.text[0] + a.text[1] : a.text[2];
+    stufe.textContent = namen[a.stufe];
+  };
+}
+
+function infoKnoepfe(wurzel) {
+  wurzel.querySelectorAll('.info[data-k]').forEach(k => {
+    k.onclick = () => { const z = document.querySelector('.k-' + k.dataset.k); const auf = !z.classList.contains('offen'); z.classList.toggle('offen', auf); k.classList.toggle('an', auf); };
+  });
+}
+infoKnoepfe(document);
+document.querySelector('#kopf .info').onclick = e => { const k = document.getElementById('kopf'); const auf = !k.classList.contains('offen');
+  k.classList.toggle('offen', auf); k.querySelector('.klappe').classList.toggle('offen', auf); e.currentTarget.classList.toggle('an', auf); schmutzig = true; };
+
+// ================= Kompass =================
+function kompassZeichnen() {
+  // Bildschirm-Richtung eines Bodenvektors: aus der Kamerabasis (R = rechts, F = vorn projiziert)
+  const fx = B.F[0], fy = B.F[1], fl = Math.hypot(fx, fy) || 1;
+  const vorn = [fx / fl, fy / fl], rechts = [vorn[1], -vorn[0]];
+  const wo = (e, n) => { const x = e * rechts[0] + n * rechts[1], y = e * vorn[0] + n * vorn[1]; return [x, -y]; };   // SVG: y nach unten
+  const R = 38, r1 = 9, r2 = 25;
+  let h = '<circle r="46" fill="rgba(14,16,20,.88)" stroke="#5d4a33"/>';
+  for (const [b, e, n, farbe] of [['N', 0, 1, '#e2bd6e'], ['O', 1, 0, '#cdbd9e'], ['S', 0, -1, '#cdbd9e'], ['W', -1, 0, '#cdbd9e']]) {
+    const [x, y] = wo(e, n);
+    h += `<line x1="${x * r1}" y1="${y * r1}" x2="${x * r2}" y2="${y * r2}" stroke="${farbe}" stroke-width="${b === 'N' ? 3 : 1.6}" stroke-linecap="round"/>`;
+    h += `<text x="${x * R}" y="${y * R}" text-anchor="middle" dominant-baseline="central" font-size="15" font-family="Georgia, serif" fill="${farbe}">${b}</text>`;
+  }
+  document.getElementById('kompass').innerHTML = h + '<circle r="3" fill="#e2bd6e"/>';
+}
+
+// ================= Ablauf =================
+const blitz = document.getElementById('blitz');
+function ausloesen(a) {
+  flug.phase = 'aufnahme'; flug.warten = 0;
+  for (const b of AUFNAHMEN) b.zeigeKegel = 0;
+  a.zeigeKegel = 1; a.sichtbar = 0.92; a.einblend = 0; schmutzig = true;   // ohne Animation: sofort da
+  flug.letzte = AUFNAHMEN.indexOf(a);
+  if (kam.auto) kamFahrt(bodenBlick(a));
+  stationZeigen(a);
+}
+function aufnahmeWiederholen(a) {
+  const k = AUFNAHMEN.indexOf(a);
+  a.sichtbar = 0; a.zeigeKegel = 0; schmutzig = true;
+  if (!flug.laeuft) knopfLauf();
+}
+for (const a of AUFNAHMEN) { a.img = new Image(); a.img.onload = () => { schmutzig = true; }; a.img.src = a.orig; a.sichtbar = 0; }
+
+let letzte = performance.now();
+const TEMPO = 260;   // m/s im Zeitraffer (echtes Flugzeug etwa 40 m/s)
+function schritt(jetzt) {
+  const dt = Math.min(0.1, (jetzt - letzte) / 1000); letzte = jetzt;
+  if (flug.laeuft && WEG && ANZEIGE.stufe >= 2) {
+    if (flug.phase === 'flug') {
+      const ziel = WEG[wegIndex + 1];
+      if (!ziel) flug.phase = 'aufnahme';
+      else {
+        const d = [ziel[0] - flug.pos[0], ziel[1] - flug.pos[1], ziel[2] - flug.pos[2]], L = Math.hypot(...d), sch = TEMPO * dt;
+        const kursZiel = (Math.atan2(d[0], d[1]) * 180 / Math.PI + 360) % 360;
+        let dk = ((kursZiel - flug.kurs + 540) % 360) - 180; flug.kurs = (flug.kurs + Math.max(-90 * dt, Math.min(90 * dt, dk)) + 360) % 360;
+        if (L <= sch) {
+          flug.pos = ziel.slice(); wegIndex++;
+          if (WEG_ST[wegIndex] != null) { flug.kurs = AUFNAHMEN[WEG_ST[wegIndex]].blick; ausloesen(AUFNAHMEN[WEG_ST[wegIndex]]); }
+        } else flug.pos = flug.pos.map((v, i) => v + d[i] / L * sch);
+      }
+    } else if (flug.phase === 'aufnahme') {
+      flug.warten += dt;
+      // bleibt stehen, bis „Nächste Fotoposition“ gedrückt wird
+    }
+  }
+  // Fotos einblenden
+  for (const a of AUFNAHMEN) if (a.einblend) {
+    const t = Math.min(1, (jetzt - a.einblend) / 2200); a.sichtbar = Math.max(0.01, t * 0.92); schmutzig = true;
+    if (t >= 1) a.einblend = 0;
+  }
+  // Kamerafahrt
+  if (kamZiel) {
+    const k = Math.min(1, dt * 1.8);
+    for (const key of ['azimut', 'neigung', 'abstand', 'fov']) kam[key] += (kamZiel[key] - kam[key]) * k;
+    for (let i = 0; i < 3; i++) kam.ziel[i] += (kamZiel.ziel[i] - kam.ziel[i]) * k;
+    schmutzig = true;
+    if (Math.abs(kamZiel.abstand - kam.abstand) < 2 && Math.abs(kamZiel.azimut - kam.azimut) < 0.05) kamZiel = null;
+  }
+  if (kam.modus === 'mit' && ANZEIGE.stufe >= 2 && flug.letzte >= 0) {
+    const a = AUFNAHMEN[flug.letzte], pts = [a.kamPos, ...a.ecken3];
+    const c = [0, 1, 2].map(i => pts.reduce((s, p) => s + p[i], 0) / pts.length);
+    const R = Math.max(...pts.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
+    kam.ziel = c; kam.azimut = (a.pose.kurs + 180) % 360; kam.neigung = 24; kam.abstand = Math.max(3000, R * 2.3); kam.fov = 55; schmutzig = true;
+  } else if (kam.modus === 'schulter') {   // dicht hinter und über dem Flugzeug, Blick 38° nach vorn unten
+    const k = flug.kurs * Math.PI / 180, ne = 38 * Math.PI / 180, D = 1000;
+    kam.ziel = [flug.pos[0] + Math.sin(k) * Math.cos(ne) * D, flug.pos[1] + Math.cos(k) * Math.cos(ne) * D, flugHoehe(flug.pos[2]) - Math.sin(ne) * D];
+    kam.azimut = (flug.kurs + 180) % 360; kam.neigung = 38; kam.abstand = D + 95; schmutzig = true;
+  }
+  if (schmutzig) { statikZeichnen(); kompassZeichnen(); schmutzig = false; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, Hh); g.drawImage(statik, 0, 0);
+  B = kamBasis();
+  // Sichtkegel der letzten Aufnahme
+  for (const a of AUFNAHMEN) if (a.zeigeKegel && kam.modus !== 'fotograf' && ANZEIGE.stufe >= 2) {
+    const st = stationsPunkt(a), oben = proj([st[0], st[1], flugHoehe(st[2])]);
+    const ecken = a.ecken3.map(p => proj([p[0], p[1], p[2] + 5]));
+    if (oben && ecken.every(Boolean)) {
+      g.strokeStyle = 'rgba(255,226,150,.55)'; g.lineWidth = 1.2 * DPR; g.beginPath();
+      for (const q of ecken) { g.moveTo(oben[0], oben[1]); g.lineTo(q[0], q[1]); }
+      ecken.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
+    }
+  }
+  if (kam.modus !== 'fotograf' && ANZEIGE.stufe >= 2) flugzeugZeichnen(); else schild.style.display = 'none';
+  requestAnimationFrame(schritt);
+}
+
+// ================= Bedienung =================
+function knopfLauf() { flug.laeuft = !flug.laeuft; document.getElementById('bLauf').textContent = flug.laeuft ? '❚❚ Anhalten' : '▶ Weiter'; }
+document.getElementById('bLauf').onclick = knopfLauf;
+const KNOPF_TEXT = ['⏭', '⏭', '⏭'], KNOPF_TITEL = ['Weiter: Gelände', 'Weiter: erste Fotoposition', 'Nächste Fotoposition'];
+function knopfText() { const k = document.getElementById('bNaechste'), i = Math.min(2, ANZEIGE.stufe); k.textContent = KNOPF_TEXT[i]; k.title = KNOPF_TITEL[i]; k.setAttribute('aria-label', KNOPF_TITEL[i]); }
+document.getElementById('bNaechste').onclick = () => {
+  if (ANZEIGE.stufe === 0) { ANZEIGE.stufe = 1; schmutzig = true; }
+  else { ANZEIGE.stufe = 2; springeZu(ANZEIGE.erste ? (flug.letzte + 1) % AUFNAHMEN.length : 0); ANZEIGE.erste = true; }
+  knopfText();
+};
+function modusKnopf(id) { for (const k of ['bFoto', 'bUeber', 'bMit', 'bSchulter']) document.getElementById(k).classList.toggle('an', k === id); }
+document.getElementById('bUeber').onclick = () => { kam.auto = true; kamFahrt(UEBERSICHT); schmutzig = true; };
+document.getElementById('bFoto').onclick = () => {
+  const a = AUFNAHMEN[Math.max(0, flug.letzte)];
+  if (!a.sichtbar || a.sichtbar < 0.9) { a.sichtbar = 0.92; a.einblend = 0; }
+  kam.auto = false;
+  const st = stationsPunkt(a), boden = hoehe(a.mitte[0], a.mitte[1]);
+  kam.modus = 'fotograf'; kam.pos = [st[0], st[1], st[2]]; kam.oben = a.obenRicht;
+  const [u0, v0, u1, v1] = a.zuschnitt; const hoeheBild = Math.hypot(...[0, 1].map(i => a.boden((u0 + u1) / 2, v1)[i] - a.boden((u0 + u1) / 2, v0)[i]));
+  kam.fov = 2 * Math.atan((hoeheBild / 2) / (st[2] - boden)) * 180 / Math.PI * 1.08;
+  modusKnopf('bFoto'); kamZiel = null; schmutzig = true;
+};
+document.getElementById('bMit').onclick = () => { kam.modus = 'mit'; kam.auto = false; kam.fov = 55; modusKnopf('bMit'); kamZiel = null; schmutzig = true; };
+document.getElementById('bSchulter').onclick = () => { kam.modus = 'schulter'; kam.auto = false; kam.fov = 62; modusKnopf('bSchulter'); kamZiel = null; schmutzig = true; };
+document.getElementById('bUeber').addEventListener('click', () => { if (kam.modus === 'mit' || kam.modus === 'schulter') { kam.modus = 'frei'; kamFahrt(UEBERSICHT); } });
+document.getElementById('bNamen').onclick = e => { ANZEIGE.namen = !ANZEIGE.namen; e.target.classList.toggle('an', ANZEIGE.namen); schmutzig = true; };
+document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG === 1 ? 4 : 1; e.target.classList.toggle('an', UEBERHOEHUNG !== 1);
+  UEBERSICHT.ziel[2] = UEBERHOEHUNG === 1 ? 2100 : 1150; UEBERSICHT.abstand = UEBERHOEHUNG === 1 ? 6800 : 4200; if (kam.auto) kamFahrt(UEBERSICHT); schmutzig = true; };
+// Ziehen dreht, Rad zoomt
+(() => {
+  let ziehe = null; const zeiger = new Map(); let pinch = 0;
+  buehne.addEventListener('pointerdown', e => { if (e.target.closest('button, .name, #steuer')) return; buehne.setPointerCapture(e.pointerId); zeiger.set(e.pointerId, [e.clientX, e.clientY]); ziehe = [e.clientX, e.clientY]; buehne.classList.add('zieht');
+    if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  buehne.addEventListener('pointermove', e => {
+    if (!zeiger.has(e.pointerId)) return; zeiger.set(e.pointerId, [e.clientX, e.clientY]);
+    if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) kam.abstand = Math.max(400, Math.min(16000, kam.abstand * pinch / d)); pinch = d; schmutzig = true; kamZiel = null; return; }
+    if (kam.modus === 'fotograf' || kam.modus === 'mit' || kam.modus === 'schulter') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
+    kam.auto = false;
+    kam.azimut = (kam.azimut - (e.clientX - ziehe[0]) * 0.3 + 360) % 360;
+    kam.neigung = Math.max(5, Math.min(89, kam.neigung + (e.clientY - ziehe[1]) * 0.25));
+    ziehe = [e.clientX, e.clientY]; kamZiel = null; schmutzig = true;
+  });
+  const ende = e => { zeiger.delete(e.pointerId); if (zeiger.size < 2) pinch = 0; if (!zeiger.size) buehne.classList.remove('zieht'); };
+  buehne.addEventListener('pointerup', ende); buehne.addEventListener('pointercancel', ende);
+  buehne.addEventListener('wheel', e => { e.preventDefault(); if (kam.modus === 'fotograf') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
+    kam.auto = false;
+    kam.abstand = Math.max(400, Math.min(16000, kam.abstand * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)))); kamZiel = null; schmutzig = true; }, { passive: false });
+})();
+window.addEventListener('resize', groesse);
+
+// ================= Start =================
+szeneBauen(); groesse(); knopfText(); requestAnimationFrame(schritt);
+gelaendeLaden().then(() => { szeneBauen(); schmutzig = true; }).catch(() => console.info('Gelände: Ersatzraster wird verwendet'));
+</script>
+</body>
+</html>

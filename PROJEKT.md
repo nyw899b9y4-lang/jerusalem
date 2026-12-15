@@ -71,3 +71,8 @@ Wünsche möglichst gesammelt schicken (mehrere Änderungen pro Runde) – das s
 
 - Antworten auf Deutsch; Hebräisch mit Nikud, Aussprache kursiv; Übersetzungen eigene, nah am Wortlaut; Quellen nennen.
 - Bevorzugter Browser am Mac: Edge; Gerät unterwegs: iPhone.
+
+## Unterseite kinneret.html (Skizze, Dez. 2026)
+- 3D-Raum zum See Genezareth (יָם כִּנֶּרֶת *Jam Kinéret*) nach dem Muster von flug-1918.html: Stufe 0 nur Uferlinie (OSM, −210 m), Stufe 1 Gelände (AWS z11, Wasser dunkelblau) + ⓘ-Ortsnamen, dann sechs Fotopositionen in der Reihenfolge Tafel 57, 54, 56, 55, 52, 53 (Dalman/openbible).
+- Kamerastandorte, Höhen, Blickrichtungen und Bildwinkel sind **geschätzt** (`pose` je Aufnahme); Bodenecken per Strahl gegen das Gelände. Noch keine Fotos aufs Gelände gelegt. Tafel 52: Dalman nennt Südwest, der Bildinhalt spricht für Ost – so angesetzt.
+- Wartet auf Rückmeldung des Nutzers.
