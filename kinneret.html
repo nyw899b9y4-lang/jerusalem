@@ -12,6 +12,12 @@
   .ar { font-family:"Amiri","Scheherazade New","Geeza Pro","Times New Roman",serif; font-size:1.08em; }
   #bau { display:grid; grid-template-columns:minmax(0,1fr) 400px; height:100vh; }
   @media (max-width:900px) { #bau { grid-template-columns:1fr; grid-template-rows:58vh auto; height:auto; } }
+  #fenster { position:relative; min-height:0; display:grid; grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr); }
+  #fenster.vier { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr) minmax(0,1fr); gap:3px; background:#07080a; }
+  #fenster iframe { border:0; width:100%; height:100%; display:block; background:#0c0e13; }
+  body.eingebettet #seite, body.eingebettet #kopf, body.eingebettet #steuer { display:none; }
+  body.eingebettet #bau { grid-template-columns:minmax(0,1fr); }
+  body.eingebettet #kompass, #fenster.vier #kompass { width:64px; height:64px; right:8px; bottom:8px; }
   #buehne { position:relative; overflow:hidden; touch-action:none; cursor:grab; background:radial-gradient(ellipse at 50% 120%, #3b2f22 0%, #1a1c22 45%, #0c0e13 100%); }
   #buehne.zieht { cursor:grabbing; }
   #szene { position:absolute; inset:0; width:100%; height:100%; display:block; }
@@ -62,7 +68,7 @@
 </head>
 <body>
 <div id="bau">
-  <div id="buehne">
+  <div id="fenster"><div id="buehne">
     <canvas id="szene"></canvas>
     <div id="namen"></div>
     <div id="blitz"></div>
@@ -76,7 +82,7 @@
       <span style="display:none"><button id="bLauf">❚❚ Anhalten</button><button id="bMit" class="an">Mitfliegen</button><button id="bSchulter">Über die Schulter</button>
       <button id="bFoto">Blick des Fotografen</button><button id="bUeber">Übersicht</button><button id="bNamen" class="an">Namen</button><button id="bHoehe" class="an">Höhe gestaucht</button></span>
     </div>
-  </div>
+  </div></div>
   <aside id="seite">
     <div id="station"><div class="symzeile"><button class="info" data-k="intro" title="Wie es funktioniert">ⓘ</button></div><div class="klappe k-intro"><p class="leer">Zuerst nur die Uferlinie des Sees, frei im Raum auf ihrer Höhe von rund 210 m unter dem Meer. Der Knopf links unten fügt Gelände, Ortsnamen und dann die sechs Fotopositionen hinzu (Tafeln 57, 54, 56, 55, 52, 53).</p></div></div>
     <div class="symzeile"><button class="info" data-k="quelle" title="Quellen">ⓘ</button></div>
@@ -91,6 +97,10 @@
 
 <script>
 "use strict";
+// Ansicht: ohne Parameter = vier Fenster (Hauptseite); im Fenster: weite | oben | see
+const ANSICHT = new URLSearchParams(location.search).get('ansicht') || '', WEITE = ANSICHT === 'weite';
+const UEBERZ = WEITE ? 5 : 1;   // nur in der Weite: Höhen fünffach, sonst sieht man auf 600 km kein Gebirge
+const MAXAB = WEITE ? 1200000 : 80000;
 // ================= Daten =================
 const UFER = [[35.52328,32.81224],[35.51836,32.82025],[35.51629,32.82596],[35.51721,32.83196],[35.51929,32.8369],[35.52246,32.84195],[35.5249,32.84316],[35.52657,32.84257],[35.5249,32.8434],[35.52544,32.84397],[35.527,32.84379],[35.52554,32.84408],[35.52478,32.84536],[35.5267,32.84844],[35.52796,32.84769],[35.52847,32.84812],[35.52753,32.84791],[35.52736,32.84883],[35.52806,32.84853],[35.52766,32.84947],[35.52861,32.85079],[35.53021,32.85136],[35.53076,32.85277],[35.53216,32.85332],[35.53155,32.85463],[35.53277,32.85319],[35.53324,32.85374],[35.53298,32.85587],[35.53465,32.85722],[35.53478,32.85964],[35.53569,32.86147],[35.53899,32.86384],[35.54046,32.86565],[35.53925,32.86528],[35.54004,32.86641],[35.54389,32.86936],[35.54464,32.87066],[35.54712,32.87145],[35.54916,32.87113],[35.55245,32.87264],[35.5539,32.87232],[35.5587,32.8736],[35.55978,32.87326],[35.55949,32.87404],[35.55999,32.87451],[35.56127,32.87426],[35.56457,32.87531],[35.56771,32.87968],[35.57596,32.87999],[35.57856,32.88122],[35.58022,32.88294],[35.58239,32.88361],[35.58283,32.88488],[35.5853,32.88626],[35.59177,32.88799],[35.59219,32.88864],[35.59135,32.88962],[35.59239,32.89072],[35.59397,32.89034],[35.59443,32.89113],[35.59509,32.89065],[35.5955,32.89122],[35.59653,32.89082],[35.59935,32.89163],[35.60403,32.89516],[35.6084,32.89644],[35.61795,32.89362],[35.61872,32.89257],[35.62171,32.89096],[35.62154,32.88897],[35.62257,32.88974],[35.62403,32.88908],[35.62727,32.88564],[35.62701,32.88462],[35.62966,32.88308],[35.62997,32.88178],[35.63514,32.87652],[35.64356,32.86434],[35.64291,32.86118],[35.64185,32.8603],[35.64335,32.86083],[35.64336,32.85999],[35.64432,32.85952],[35.64288,32.85887],[35.64485,32.85887],[35.64738,32.85374],[35.64909,32.84821],[35.64976,32.84164],[35.64922,32.8395],[35.64718,32.83724],[35.64541,32.83654],[35.64353,32.83423],[35.64138,32.83408],[35.64232,32.8339],[35.64193,32.83335],[35.6426,32.82989],[35.64473,32.82551],[35.64539,32.82181],[35.64534,32.81643],[35.64428,32.81054],[35.64301,32.80867],[35.6417,32.80231],[35.63981,32.79815],[35.64105,32.79415],[35.64074,32.79254],[35.63928,32.78932],[35.63749,32.78808],[35.6356,32.78536],[35.63652,32.78501],[35.63566,32.78378],[35.6368,32.78213],[35.63672,32.77966],[35.64031,32.77318],[35.63833,32.76931],[35.63878,32.76553],[35.63699,32.76138],[35.63643,32.75671],[35.63541,32.75451],[35.63602,32.7531],[35.6356,32.75118],[35.63365,32.74696],[35.63394,32.74469],[35.62846,32.73623],[35.61683,32.72238],[35.61626,32.72044],[35.61362,32.7176],[35.60513,32.71089],[35.59968,32.70806],[35.59663,32.70743],[35.5961,32.70786],[35.59428,32.70627],[35.58964,32.70608],[35.58839,32.70551],[35.58711,32.7062],[35.58549,32.70602],[35.58551,32.70675],[35.58426,32.70588],[35.58153,32.70679],[35.57772,32.70974],[35.57847,32.71044],[35.57755,32.71066],[35.57577,32.7137],[35.57626,32.71385],[35.57456,32.71477],[35.57312,32.71798],[35.57151,32.72024],[35.56998,32.72105],[35.56868,32.72388],[35.56854,32.72515],[35.57069,32.72729],[35.56994,32.72859],[35.56947,32.73277],[35.57021,32.73415],[35.56939,32.73572],[35.56681,32.74825],[35.56422,32.75066],[35.56284,32.75535],[35.56123,32.75836],[35.55445,32.76544],[35.55165,32.76687],[35.55074,32.76852],[35.5486,32.76921],[35.54804,32.77004],[35.54738,32.77331],[35.54564,32.77729],[35.5461,32.77855],[35.54559,32.78047],[35.5448,32.78242],[35.54479,32.78138],[35.54439,32.78172],[35.54367,32.78616],[35.54423,32.78633],[35.5433,32.78782],[35.54263,32.79371],[35.54155,32.7943],[35.54062,32.79715],[35.54,32.797],[35.53941,32.79765],[35.53969,32.79817],[35.53633,32.80146],[35.53406,32.80214],[35.5318,32.8041],[35.52877,32.80553],[35.52589,32.8107],[35.52328,32.81224]];   // OSM natural=water „Sea of Galilee“, Außenring vereinfacht (~40 m)
 const SEESPIEGEL = -210;
@@ -226,7 +236,8 @@ function pyramide(a) {
 }
 
 // ================= Gelände =================
-const GEL = { w: -14000, o: 14000, s: -80000, n: 19500, schritt: 450 };   // Meter um den Ursprung
+const GEL = WEITE ? { w: -430000, o: 175000, s: -335000, n: 155000, schritt: 5000 }   // vom Nildelta und Sinai bis hinter Damaskus
+                  : { w: -14000, o: 14000, s: -16000, n: 19500, schritt: 450 };   // Meter um den Ursprung
 GEL.nx = Math.round((GEL.o - GEL.w) / GEL.schritt) + 1; GEL.ny = Math.round((GEL.n - GEL.s) / GEL.schritt) + 1;
 GEL.z = new Float32Array(GEL.nx * GEL.ny);
 const DEM = null;
@@ -251,7 +262,7 @@ function hoehe(e, n) {   // bilinear im Geländeraster
 }
 // genaueres Gelände aus den AWS-Höhenkacheln (Zoom 15), sonst bleibt das Ersatzraster
 async function gelaendeLaden() {
-  const z = 11, n2 = 1 << z;
+  const z = WEITE ? 8 : 11, n2 = 1 << z;
   const tx = lon => Math.floor(lon2x(lon) * n2), ty = lat => Math.floor(lat2y(lat) * n2);
   const x0 = tx(lonVon(GEL.w)), x1 = tx(lonVon(GEL.o)), y0 = ty(latVon(GEL.n)), y1 = ty(latVon(GEL.s));
   const kacheln = new Map();
@@ -280,6 +291,13 @@ async function gelaendeLaden() {
 // ================= Szene aufbauen =================
 let UEBERHOEHUNG = 1;   // nur für die Flughöhe: 1 = maßstäblich, 4 = gestaucht (Standard)
 let szene = null;
+function imSee(e, n) {   // Punkt im Umriss des Sees?
+  let innen = false;
+  for (let i = 0, j = UFER_M.length - 1; i < UFER_M.length; j = i++) { const [xi, yi] = UFER_M[i], [xj, yj] = UFER_M[j];
+    if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) innen = !innen; }
+  return innen;
+}
+const UFER_M = UFER.map(([lo, la]) => enu(la, lo));
 function szeneBauen() {
   const tris = [], linien = [], waende = [];
   const L = (() => { const v = [-0.55, 0.45, 0.70]; const l = Math.hypot(...v); return v.map(x => x / l); })();
@@ -291,17 +309,18 @@ function szeneBauen() {
       const u = [t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], v = [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]];
       let nrm = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const nl = Math.hypot(...nrm); nrm = nrm.map(x => x / nl); if (nrm[2] < 0) nrm = nrm.map(x => -x);
       const lam = Math.max(0, nrm[0] * L[0] + nrm[1] * L[1] + nrm[2] * L[2]);
-      const hz = ((t[0][2] + t[1][2] + t[2][2]) / 3 - zmin) / (zmax - zmin || 1);
+      const zu = Math.max(zmin, -450), hz = Math.max(0, ((t[0][2] + t[1][2] + t[2][2]) / 3 - zu) / (zmax - zu || 1));
       const k = 0.35 + 0.75 * lam;
-      const mz = (t[0][2] + t[1][2] + t[2][2]) / 3, wasser = Math.max(t[0][2], t[1][2], t[2][2]) < SEESPIEGEL + 3;
+      const mz = (t[0][2] + t[1][2] + t[2][2]) / 3, ce = (t[0][0] + t[1][0] + t[2][0]) / 3, cn = (t[0][1] + t[1][1] + t[2][1]) / 3;
+      const wasser = WEITE ? (mz <= 1 && lonVon(ce) < 35.0) || mz < -395 || imSee(ce, cn) : Math.max(t[0][2], t[1][2], t[2][2]) < SEESPIEGEL + 3;
       const r = wasser ? 30 : (34 + 38 * hz) * k, g = wasser ? 52 : (36 + 30 * hz) * k, bl = wasser ? 70 : (40 + 16 * hz) * k;
       tris.push({ p: t, f: `rgb(${r | 0},${g | 0},${bl | 0})` });
     }
   }
   // Höhenlinien alle 10 m (marching squares)
-  const z0 = Math.ceil((SEESPIEGEL + 10) / 50) * 50;
-  for (let lev = z0; lev <= zmax; lev += 50) {
-    const stark = lev % 250 === 0;
+  const HL = WEITE ? 500 : 50, z0 = WEITE ? 500 : Math.ceil((SEESPIEGEL + 10) / 50) * 50;
+  for (let lev = z0; lev <= zmax; lev += HL) {
+    const stark = lev % (HL * 5) === 0;
     for (let j = 0; j < GEL.ny - 1; j++) for (let i = 0; i < GEL.nx - 1; i++) {
       const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], pts = [];
       for (let k = 0; k < 4; k++) { const A = q[k], B = q[(k + 1) % 4];
@@ -353,7 +372,7 @@ function kamBasis() {
 }
 let B = null;
 function proj(p) {
-  const d = [p[0] - B.C[0], p[1] - B.C[1], p[2] - B.C[2]];
+  const d = [p[0] - B.C[0], p[1] - B.C[1], p[2] * UEBERZ - B.C[2]];
   const z = d[0] * B.F[0] + d[1] * B.F[1] + d[2] * B.F[2];
   if (z < 5) return null;
   const x = d[0] * B.R[0] + d[1] * B.R[1] + d[2] * B.R[2], y = d[0] * B.U[0] + d[1] * B.U[1] + d[2] * B.U[2];
@@ -396,6 +415,21 @@ function dreieckBild(ctx, img, uv, q, alpha) {
 }
 
 // Namen der Tore als HTML (Schrift liegt über allen Linien)
+const ORTE_WEITE = [
+  { de:'See Genezareth', lat:32.82, lon:35.59, he:'יָם כִּנֶּרֶת', heL:'Jam Kinéret', heD:'See Kinneret', ar:'بحيرة طبريا', arL:'Buḥairat Ṭabariyyā', arD:'See von Tiberias' },
+  { de:'Damaskus', lat:33.513, lon:36.292, he:'דַּמֶּשֶׂק', heL:'Dammések', heD:'Damaskus', ar:'دمشق', arL:'Dimaschq', arD:'Damaskus' },
+  { de:'Hermon', lat:33.416, lon:35.857, he:'הַר חֶרְמוֹן', heL:'Har Chermón', heD:'Berg Hermon', ar:'جبل الشيخ', arL:'Dschabal asch-Schaich', arD:'Berg des Alten' },
+  { de:'Beirut', lat:33.894, lon:35.502, he:'בֵּירוּת', heL:'Bejrút', heD:'Beirut', ar:'بيروت', arL:'Bayrūt', arD:'Beirut' },
+  { de:'Haifa', lat:32.794, lon:34.990, he:'חֵיפָה', heL:'Chéfa', heD:'Haifa', ar:'حيفا', arL:'Ḥaifā', arD:'Haifa' },
+  { de:'Jerusalem', lat:31.778, lon:35.235, he:'יְרוּשָׁלַיִם', heL:'Jeruschalájim', heD:'Jerusalem', ar:'القدس', arL:'al-Quds', arD:'die Heilige' },
+  { de:'Amman', lat:31.954, lon:35.910, he:'עַמָּן', heL:'Ammán', heD:'Amman', ar:'عمّان', arL:'ʿAmmān', arD:'Amman' },
+  { de:'Totes Meer', lat:31.50, lon:35.49, he:'יָם הַמֶּלַח', heL:'Jam ha-Mélach', heD:'Salzmeer', ar:'البحر الميت', arL:'al-Baḥr al-Mayyit', arD:'das tote Meer' },
+  { de:'Gaza', lat:31.50, lon:34.47, he:'עַזָּה', heL:'Asa', heD:'Gaza', ar:'غزة', arL:'Ghazza', arD:'Gaza' },
+  { de:'Mittelmeer', lat:32.70, lon:33.80, he:'הַיָּם הַתִּיכוֹן', heL:'ha-Jam ha-Tichón', heD:'das mittlere Meer', ar:'البحر المتوسط', arL:'al-Baḥr al-Mutawassiṭ', arD:'das mittlere Meer' },
+  { de:'Sinai', lat:30.10, lon:33.80, he:'סִינַי', heL:'Sinái', heD:'Sinai', ar:'سيناء', arL:'Sīnāʾ', arD:'Sinai' },
+  { de:'Kairo (Richtung)', lat:30.30, lon:31.25, he:'קָהִיר', heL:'Kahír', heD:'Kairo', ar:'القاهرة', arL:'al-Qāhira', arD:'die Siegreiche' },
+];
+if (WEITE) TORE.splice(0, TORE.length, ...ORTE_WEITE.map(o => ({ ...o, hoch: 300 })));
 const namenEbene = document.getElementById('namen');
 for (const t of TORE) {
   const d = document.createElement('div'); d.className = 'name';
@@ -479,7 +513,7 @@ function springeZu(k) {   // ohne Animation: Flugzeug steht sofort an der Fotopo
   const a = AUFNAHMEN[k];
   flug.pos = stationsPunkt(a).slice(); flug.kurs = a.blick; WEG = [flug.pos.slice()]; WEG_ST = [k]; wegIndex = 0;
   ANZEIGE.total = false; document.getElementById('bTotal').classList.remove('an');
-  kam.modus = 'mit'; flug.laeuft = false; ausloesen(a);
+  kam.modus = 'mit'; flug.laeuft = false; ausloesen(a); zustandSenden();
 }
 function flugStart() {
   const [vor, z] = anflug(0, 2200);
@@ -672,7 +706,7 @@ document.getElementById('bTotal').onclick = totaleZeigen;
     const bb = buehne.getBoundingClientRect(), x = (e.clientX - bb.left) * DPR, y = (e.clientY - bb.top) * DPR;
     let best = -1, bd = 22 * DPR;
     AUFNAHMEN.forEach((a, i) => { const q = proj(a.kamPos); if (q) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = i; } } });
-    if (best >= 0) { springeZu(best); knopfText(); }
+    if (best >= 0) { if (ANSICHT) kanal.postMessage({ springe: best }); else { springeZu(best); knopfText(); } }
   });
 })();
 
@@ -684,7 +718,7 @@ function knopfText() { const k = document.getElementById('bNaechste'), i = Math.
 document.getElementById('bNaechste').onclick = () => {
   if (ANZEIGE.stufe === 0) { ANZEIGE.stufe = 1; schmutzig = true; }
   else { ANZEIGE.stufe = 2; springeZu(ANZEIGE.erste ? (flug.letzte + 1) % AUFNAHMEN.length : 0); ANZEIGE.erste = true; }
-  knopfText();
+  knopfText(); zustandSenden();
 };
 function modusKnopf(id) { for (const k of ['bFoto', 'bUeber', 'bMit', 'bSchulter']) document.getElementById(k).classList.toggle('an', k === id); }
 document.getElementById('bUeber').onclick = () => { kam.auto = true; kamFahrt(UEBERSICHT); schmutzig = true; };
@@ -711,7 +745,7 @@ document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG =
     if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
   buehne.addEventListener('pointermove', e => {
     if (!zeiger.has(e.pointerId)) return; zeiger.set(e.pointerId, [e.clientX, e.clientY]);
-    if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) kam.abstand = Math.max(400, Math.min(80000, kam.abstand * pinch / d)); pinch = d; schmutzig = true; kamZiel = null; return; }
+    if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) kam.abstand = Math.max(400, Math.min(MAXAB, kam.abstand * pinch / d)); pinch = d; schmutzig = true; kamZiel = null; return; }
     if (kam.modus === 'fotograf' || kam.modus === 'mit' || kam.modus === 'schulter') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
     kam.auto = false;
     kam.azimut = (kam.azimut - (e.clientX - ziehe[0]) * 0.3 + 360) % 360;
@@ -722,9 +756,45 @@ document.getElementById('bHoehe').onclick = e => { UEBERHOEHUNG = UEBERHOEHUNG =
   buehne.addEventListener('pointerup', ende); buehne.addEventListener('pointercancel', ende);
   buehne.addEventListener('wheel', e => { e.preventDefault(); if (kam.modus === 'fotograf') { kam.modus = 'frei'; modusKnopf('bUeber'); kam.fov = 50; }
     kam.auto = false;
-    kam.abstand = Math.max(400, Math.min(80000, kam.abstand * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)))); kamZiel = null; schmutzig = true; }, { passive: false });
+    kam.abstand = Math.max(400, Math.min(MAXAB, kam.abstand * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)))); kamZiel = null; schmutzig = true; }, { passive: false });
 })();
 window.addEventListener('resize', groesse);
+
+// ================= Vier Fenster =================
+// Wie in einem 3D-Programm: Weite (Sinai bis Damaskus), Draufsicht, Totale über dem See und der Schulterblick der Aufnahme.
+// Die Fenster sind dieselbe Seite mit ?ansicht=…; sie hören über einen BroadcastChannel auf die gewählte Station.
+const kanal = new BroadcastChannel('kinneret');
+function zustandSenden() { if (!ANSICHT) kanal.postMessage({ stufe: ANZEIGE.stufe, station: flug.letzte }); }
+function ansichtKamera() {
+  kam.modus = 'frei'; kam.auto = false; kamZiel = null;
+  if (ANSICHT === 'weite') Object.assign(kam, { ziel: [-30000, -20000, 0], azimut: 212, neigung: 23, abstand: 430000, fov: 50 });
+  else if (ANSICHT === 'oben') Object.assign(kam, { ziel: [-3500, 3500, 0], azimut: 180, neigung: 89.5, abstand: 44000, fov: 50 });
+  else Object.assign(kam, { ziel: [-1500, 1500, 0], azimut: 200, neigung: 46, abstand: 56000, fov: 50 });
+  schmutzig = true;
+}
+function stationSetzen(k) {
+  flug.letzte = k;
+  for (const b of AUFNAHMEN) b.zeigeKegel = 0;
+  if (k >= 0) { const a = AUFNAHMEN[k]; a.zeigeKegel = 1; flug.pos = a.kamPos.slice(); flug.kurs = a.blick; }
+  schmutzig = true;
+}
+if (ANSICHT) {
+  document.body.classList.add('eingebettet');
+  ANZEIGE.total = true; ANZEIGE.stufe = WEITE ? 1 : 0; ansichtKamera();
+  kanal.onmessage = e => { const m = e.data;
+    if ('stufe' in m) { ANZEIGE.stufe = WEITE ? Math.max(1, m.stufe) : m.stufe; stationSetzen(m.station); } };
+  kanal.postMessage({ hallo: 1 });
+} else {
+  const fen = document.getElementById('fenster');
+  for (const [a, t] of [['weite', 'Weite: vom Sinai bis Damaskus'], ['oben', 'Draufsicht, Norden oben'], ['see', 'Totale über dem See']]) {
+    const f = document.createElement('iframe'); f.src = 'kinneret.html?ansicht=' + a; f.title = t; fen.insertBefore(f, buehne);
+  }
+  fen.classList.add('vier'); buehne.title = 'Schulterblick der Aufnahme';
+  document.getElementById('bTotal').style.display = 'none';
+  kanal.onmessage = e => { const m = e.data;
+    if (m.hallo) zustandSenden();
+    if ('springe' in m) { ANZEIGE.stufe = 2; ANZEIGE.erste = true; springeZu(m.springe); knopfText(); } };
+}
 
 // ================= Start =================
 szeneBauen(); groesse(); knopfText(); requestAnimationFrame(schritt);
