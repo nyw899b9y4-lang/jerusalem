@@ -788,7 +788,7 @@ if (ANSICHT) {
 } else {
   const fen = document.getElementById('fenster');
   for (const [a, t] of [['weite', 'Weite: vom Sinai bis Damaskus'], ['oben', 'Draufsicht, Norden oben'], ['see', 'Totale über dem See']]) {
-    const f = document.createElement('iframe'); f.src = 'kinneret.html?ansicht=' + a; f.title = t; fen.insertBefore(f, buehne);
+    const f = document.createElement('iframe'); f.src = 'kinneret.html?ansicht=' + a + '&t=' + document.lastModified.replace(/\D/g, ''); f.title = t; fen.insertBefore(f, buehne);
   }
   fen.classList.add('vier'); buehne.title = 'Schulterblick der Aufnahme';
   document.getElementById('bTotal').style.display = 'none';
