@@ -237,7 +237,7 @@ function pyramide(a) {
 }
 
 // ================= Gelände =================
-const GEL = WEITE ? { w: -430000, o: 175000, s: -335000, n: 155000, schritt: 5000 }   // vom Nildelta und Sinai bis hinter Damaskus
+const GEL = WEITE ? { w: -430000, o: 185000, s: -335000, n: 215000, schritt: 5000 }   // vom Nildelta und Sinai bis hinter Damaskus
                   : { w: -14000, o: 14000, s: -16000, n: 19500, schritt: 450 };   // Meter um den Ursprung
 GEL.nx = Math.round((GEL.o - GEL.w) / GEL.schritt) + 1; GEL.ny = Math.round((GEL.n - GEL.s) / GEL.schritt) + 1;
 GEL.z = new Float32Array(GEL.nx * GEL.ny);
@@ -769,7 +769,7 @@ const kanal = new BroadcastChannel('kinneret');
 function zustandSenden() { if (!ANSICHT) kanal.postMessage({ stufe: ANZEIGE.stufe, station: flug.letzte }); }
 function ansichtKamera() {
   kam.modus = 'frei'; kam.auto = false; kamZiel = null;
-  if (ANSICHT === 'weite') Object.assign(kam, { ziel: [-20000, 20000, 0], azimut: 205, neigung: 15, abstand: 330000, fov: 50 });
+  if (ANSICHT === 'weite') Object.assign(kam, { ziel: [-70000, -70000, 0], azimut: 25, neigung: 17, abstand: 300000, fov: 52 });   // von Nordnordost über Hermon und Damaskus nach Südsüdwest bis zum Sinai und Richtung Ägypten
   else if (ANSICHT === 'oben') Object.assign(kam, { ziel: [-3500, 3500, 0], azimut: 180, neigung: 89.5, abstand: 44000, fov: 50 });
   else Object.assign(kam, { ziel: [-1500, 1500, 0], azimut: 200, neigung: 46, abstand: 56000, fov: 50 });
   schmutzig = true;
