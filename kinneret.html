@@ -399,8 +399,8 @@ function statikZeichnen() {
   for (const a of AUFNAHMEN) if (a.sichtbar > 0 && a.img && a.img.complete && a.img.naturalWidth) for (const t of a.netz) {
     const q = t.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: (q[0][2] + q[1][2] + q[2][2]) / 3 - 140, k: 1, q, t, a });
   }
-  for (const w of szene.waende) { const q = w.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: w.see ? (WEITE ? q.reduce((s, x) => s + x[2], 0) / q.length - 6000 : 1e9) : q.reduce((s, x) => s + x[2], 0) / 4 - 220, k: 2, q, f: w.f }); }
-  for (const l of szene.linien) { if (!l.oben && ANZEIGE.stufe < 1) continue; const a = proj(l.a), b = proj(l.b); if (!a || !b) continue; liste.push({ z: (a[2] + b[2]) / 2 - (l.oben ? 400 : 1.5), k: 3, q: [a, b], f: l.f, w: l.breit }); }
+  for (const w of szene.waende) { const q = w.p.map(proj); if (q.some(x => !x)) continue; liste.push({ z: w.see ? (WEITE ? -1e9 : 1e9) : q.reduce((s, x) => s + x[2], 0) / 4 - 220, k: 2, q, f: w.f }); }
+  for (const l of szene.linien) { if (!l.oben && ANZEIGE.stufe < 1) continue; const a = proj(l.a), b = proj(l.b); if (!a || !b) continue; liste.push({ z: WEITE && l.oben ? -2e9 + (a[2] + b[2]) / 2 : (a[2] + b[2]) / 2 - (l.oben ? 400 : 1.5), k: 3, q: [a, b], f: l.f, w: l.breit }); }
   liste.sort((x, y) => y.z - x.z);
   for (const e of liste) {
     if (e.k === 0) { gs.fillStyle = e.f; gs.strokeStyle = e.f; gs.lineWidth = 1; gs.beginPath(); gs.moveTo(e.q[0][0], e.q[0][1]); gs.lineTo(e.q[1][0], e.q[1][1]); gs.lineTo(e.q[2][0], e.q[2][1]); gs.closePath(); gs.fill(); gs.stroke(); }
