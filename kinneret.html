@@ -781,7 +781,7 @@ const kanal = new BroadcastChannel('kinneret');
 function zustandSenden() { if (!ANSICHT) kanal.postMessage({ stufe: ANZEIGE.stufe, station: flug.letzte }); }
 function ansichtKamera() {
   kam.modus = 'frei'; kam.auto = false; kamZiel = null;
-  if (ANSICHT === 'weite') Object.assign(kam, { ziel: [2000, 30000, 0], azimut: 200, neigung: 14, abstand: 95000, fov: 52 });   // Rücken nach Ägypten: über den See nach Nordnordost zu Hula, Hermon, Libanon, Damaskus am Horizont
+  if (ANSICHT === 'weite') Object.assign(kam, { ziel: [3000, 24000, 0], azimut: 198, neigung: 21, abstand: 62000, fov: 54 });   // Rücken nach Ägypten: über den See nach Nordnordost zu Hula, Hermon, Libanon, Damaskus am Horizont
   else if (ANSICHT === 'oben') Object.assign(kam, { ziel: [-3500, 3500, 0], azimut: 180, neigung: 89.5, abstand: 44000, fov: 50 });
   else Object.assign(kam, { ziel: [-1500, 1500, 0], azimut: 200, neigung: 46, abstand: 56000, fov: 50 });
   schmutzig = true;
