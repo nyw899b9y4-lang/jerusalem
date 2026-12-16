@@ -46,6 +46,18 @@
   .name { padding:1px; border-radius:50%; }
   .name.offen { border-radius:6px; padding:3px 7px; }
   .name .zu b { font-weight:normal; color:#f6e7c4; }
+  .name.offen .sym { display:none; }
+  .name .leiste { display:flex; align-items:center; gap:3px; margin:-1px -3px 2px; }
+  .name .leiste b { flex:1; padding-right:6px; }
+  .name .griff { cursor:move; color:#a99b82; padding:0 4px 0 1px; user-select:none; touch-action:none; }
+  .name .leiste button { font-size:12px; line-height:15px; width:19px; height:19px; padding:0; border-radius:4px; color:#e2bd6e; background:rgba(42,34,26,.9); }
+  .name .leiste button.an { background:#6b5130; color:#fff4dc; }
+  .name.min .inhalt, .name.min .weiteres { display:none !important; }
+  .name.min .leiste { margin-bottom:-1px; }
+  .name .weiteres { display:none; border-top:1px solid #4a3b28; margin-top:4px; padding-top:4px; width:270px; white-space:normal; color:#cdbd9e; }
+  .name .weiteres a { color:#d6c08f; }
+  .name.weiter .weiteres { display:block; }
+  .name.gezogen { z-index:6; }
   #blitz { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
   #seite { background:var(--tafel); border-left:1px solid var(--linie); overflow-y:auto; padding:14px 16px 24px; }
   #seite h2 { margin:0 0 2px; font-size:19px; font-weight:normal; color:var(--gold); }
@@ -444,12 +456,30 @@ const ORTE_WEITE = [
   { de:'Mittelmeer', lat:32.70, lon:33.80, he:'הַיָּם הַתִּיכוֹן', heL:'ha-Jam ha-Tichón', heD:'das mittlere Meer', ar:'البحر المتوسط', arL:'al-Baḥr al-Mutawassiṭ', arD:'das mittlere Meer' },
 ];
 if (WEITE) TORE.splice(0, TORE.length, ...ORTE_WEITE.map(o => ({ ...o, hoch: 300 })));
+// Infokasten: ⓘ öffnet; in der Kopfleiste ⠿ verschieben, ⊕ weiter entfalten, ▁ minimieren, × schließen
+function infoKasten(d, titel, inhalt, weiteres) {
+  d.innerHTML = `<span class="sym">ⓘ</span><div class="zu"><div class="leiste"><span class="griff" title="Verschieben">⠿</span><b>${titel}</b>`
+    + `<button class="k-weiter" title="Weiter entfalten">⊕</button><button class="k-min" title="Minimieren">▁</button><button class="k-zu" title="Schließen">×</button></div>`
+    + `<div class="inhalt">${inhalt}</div><div class="weiteres">${weiteres}</div></div>`;
+  d._dx = 0; d._dy = 0;
+  d.addEventListener('pointerdown', e => e.stopPropagation());
+  d.addEventListener('click', e => e.stopPropagation());
+  d.querySelector('.sym').onclick = () => { d.classList.add('offen'); d.classList.remove('min'); };
+  d.querySelector('.k-zu').onclick = () => { d.classList.remove('offen', 'min', 'weiter', 'gezogen'); d._dx = d._dy = 0; d.querySelector('.k-weiter').classList.remove('an'); schmutzig = true; };
+  d.querySelector('.k-min').onclick = () => d.classList.toggle('min');
+  d.querySelector('.k-weiter').onclick = e => { d.classList.remove('min'); const an = d.classList.toggle('weiter'); e.currentTarget.classList.toggle('an', an); e.currentTarget.textContent = an ? '⊖' : '⊕'; e.currentTarget.title = an ? 'Weniger' : 'Weiter entfalten'; };
+  const griff = d.querySelector('.griff'); let start = null;
+  griff.addEventListener('pointerdown', e => { e.preventDefault(); griff.setPointerCapture(e.pointerId); start = [e.clientX - d._dx, e.clientY - d._dy, parseFloat(d.style.left) - d._dx, parseFloat(d.style.top) - d._dy]; d.classList.add('gezogen'); });
+  griff.addEventListener('pointermove', e => { if (!start) return; d._dx = e.clientX - start[0]; d._dy = e.clientY - start[1]; d.style.left = (start[2] + d._dx) + 'px'; d.style.top = (start[3] + d._dy) + 'px'; });
+  const los = () => { start = null; }; griff.addEventListener('pointerup', los); griff.addEventListener('pointercancel', los);
+}
 const namenEbene = document.getElementById('namen');
 for (const t of TORE) {
   const d = document.createElement('div'); d.className = 'name';
-  d.title = t.de; d.innerHTML = `<span class="sym">ⓘ</span><div class="zu"><b>${t.de}</b><br>${HE(t.he, t.heL, t.heD)}<br><bdi class="ar" lang="ar" dir="rtl">${t.ar}</bdi> (<i>${t.arL}</i>, „${t.arD}“)${t.zusatz ? '<br>' + t.zusatz : ''}</div>`;
-  d.addEventListener('pointerdown', e => e.stopPropagation());
-  d.addEventListener('click', e => { e.stopPropagation(); d.classList.toggle('offen'); });
+  d.title = t.de;
+  const wiki = 'https://de.wikipedia.org/w/index.php?search=' + encodeURIComponent(t.wiki || t.de.replace(/ \(.*\)/, ''));
+  infoKasten(d, t.de, `${HE(t.he, t.heL, t.heD)}<br><bdi class="ar" lang="ar" dir="rtl">${t.ar}</bdi> (<i>${t.arL}</i>, „${t.arD}“)`,
+    `${t.zusatz ? t.zusatz + '<br>' : ''}Lage: ${t.lat.toFixed(3).replace('.', ',')}° N, ${t.lon.toFixed(3).replace('.', ',')}° O<br><a href="${wiki}" target="_blank" rel="noopener">In der Wikipedia nachschlagen</a>`);
   namenEbene.appendChild(d); t.el = d;
   const [e, n] = enu(t.lat, t.lon); t.p = [e, n, 0];
 }
@@ -465,7 +495,7 @@ function namenSetzen() {
     const kasten = [x - b / 2, y - h - 6, x + b / 2, y - 6];
     if (!t.el.classList.contains('offen') && belegt.some(k => kasten[0] < k[2] + 3 && kasten[2] > k[0] - 3 && kasten[1] < k[3] + 2 && kasten[3] > k[1] - 2)) { t.el.style.display = 'none'; continue; }
     belegt.push(kasten);
-    t.el.style.display = ''; t.el.style.left = x + 'px'; t.el.style.top = y + 'px';
+    t.el.style.display = ''; t.el.style.left = (x + t.el._dx) + 'px'; t.el.style.top = (y + t.el._dy) + 'px';
   }
 }
 
@@ -484,8 +514,7 @@ const FLUGZEUG = (() => {
 })();
 const flug = { pos: [0, 4000, 5000], kurs: 180, phase: 'flug', letzte: -1, laeuft: true, warten: 0 };
 const schild = document.createElement('div'); schild.className = 'name'; schild.title = 'Kamerastandort';
-schild.innerHTML = '<span class="sym">ⓘ</span><div class="zu"></div>';
-schild.addEventListener('pointerdown', e => e.stopPropagation()); schild.addEventListener('click', e => { e.stopPropagation(); schild.classList.toggle('offen'); });
+infoKasten(schild, 'Kamera', '', '');
 document.getElementById('namen').appendChild(schild);
 function flugzeugZeichnen() {
   const c = Math.cos(flug.kurs * Math.PI / 180), s = Math.sin(flug.kurs * Math.PI / 180);
@@ -502,8 +531,10 @@ function flugzeugZeichnen() {
   const r = 34 * DPR, hof = g.createRadialGradient(pm[0], pm[1], 0, pm[0], pm[1], r);
   hof.addColorStop(0, 'rgba(255,236,180,.55)'); hof.addColorStop(1, 'rgba(255,236,180,0)');
   if (!nah) { g.fillStyle = hof; g.beginPath(); g.arc(pm[0], pm[1], r, 0, 7); g.fill(); }
-  schild.style.display = nah || pm[1] / DPR - 52 < kopfUnten() ? 'none' : ''; schild.style.left = (pm[0] / DPR) + 'px'; schild.style.top = (pm[1] / DPR - 16) + 'px';
-  schild.querySelector('.zu').textContent = 'Kamera · ' + (Math.round(hoehe / 10) * 10).toLocaleString('de-DE') + ' m über dem Meer';
+  schild.style.display = nah || pm[1] / DPR - 52 < kopfUnten() ? 'none' : ''; schild.style.left = (pm[0] / DPR + schild._dx) + 'px'; schild.style.top = (pm[1] / DPR - 16 + schild._dy) + 'px';
+  const ak = AUFNAHMEN[Math.max(0, flug.letzte)], txt = 'etwa ' + (Math.round(hoehe / 10) * 10).toLocaleString('de-DE') + ' m über dem Meer';
+  if (schild._txt !== txt + ak.id) { schild._txt = txt + ak.id; schild.querySelector('.inhalt').textContent = txt;
+    schild.querySelector('.weiteres').innerHTML = `${ak.tafel}: ${ak.titel}<br>Blickrichtung ${ak.pose.kurs}°, ${ak.pose.neigung}° nach unten, Bildwinkel ${ak.pose.fov}° – geschätzt (Skizze)`; }
   // nur die Lichtspitze der Sichtpyramide, kein Flugzeug
   g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(pm[0], pm[1], 4.5 * DPR, 0, 7); g.fill();
   g.strokeStyle = 'rgba(255,226,150,.9)'; g.lineWidth = 1.5 * DPR; g.beginPath(); g.arc(pm[0], pm[1], 8 * DPR, 0, 7); g.stroke();
