@@ -181,7 +181,8 @@
   #wegListe li { display: flex; justify-content: space-between; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid #333; }
   #wegListe .k { color: #aeb4c0; font-variant-numeric: tabular-nums; }
   #wegListe button { padding: 1px 7px; }
-  .leaflet-tooltip.wegTip { background: rgba(20,22,28,.9); color: #fff; border: 1px solid #ff4d8d; font: 600 12.5px/1.2 system-ui, sans-serif; padding: 3px 7px; box-shadow: none; white-space: nowrap; }
+  /* position:absolute fehlt im verkürzten Leaflet-CSS: ohne sie stapeln sich mehrere Schilder untereinander und das zweite rutscht auf seinen Punkt */
+  .leaflet-tooltip.wegTip { position: absolute; background: rgba(20,22,28,.9); color: #fff; border: 1px solid #ff4d8d; font: 600 12.5px/1.2 system-ui, sans-serif; padding: 3px 7px; box-shadow: none; white-space: nowrap; }
   .leaflet-tooltip.wegTip::before { display: none; }
   #gabrielBtn { padding: 3px 12px; }
   #rollBtn { padding: 3px 14px; letter-spacing: .04em; } #nav #rollBtn.on { background: #ffd84a; border-color: #fff; color: #000; } #gabrielBtn.on { background: #fff; border-color: #26c6da; color: #000; }
@@ -1458,7 +1459,8 @@ function geoZuBild(lat, lon) {
 // ---- Sammelpunkt · Erde (Schaltfläche חֵלְוָתֵיהּ, aramäisch): ein fest gesetzter Punkt in echten Koordinaten (WGS 84), eigene Ebene über allem; online nicht veränderbar ----
 (function () {
   const knopf = document.getElementById('formChelwa'), info = document.getElementById('wegInfo'); if (!knopf) return;
-  const WP = [{ n: 'Sammelpunkt', lat: 31.777, lon: 35.222 }];
+  // 0: Sammelpunkt Jerusalem (Schaltfläche חֵלְוָתֵיהּ fliegt hierhin) · 1: Sammelpunkt 2 (seit 16.12.2026, 32° 05′ 24″ N 34° 49′ 42″ O, Start-Link ?blick=sammelpunkt2)
+  const WP = [{ n: 'Sammelpunkt', lat: 31.777, lon: 35.222 }, { n: 'Sammelpunkt 2', lat: 32.090094, lon: 34.828261 }];
   const pane = map.createPane('wegPane'); pane.style.zIndex = 660;
   const gruppe = L.layerGroup();
   const f = (x, n) => x.toFixed(n).replace('.', ',');
@@ -1467,7 +1469,7 @@ function geoZuBild(lat, lon) {
       .bindTooltip(w.n, { permanent: true, direction: 'top', offset: [0, -9], className: 'wegTip', pane: 'wegPane' }).addTo(gruppe);
   });
   document.getElementById('wegListe').innerHTML = WP.map((w, i) => {
-    return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, 3)}° N · ${f(w.lon, 3)}° O</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
+    return `<li><span><b>${w.n}</b><br><span class="k">${f(w.lat, i ? 6 : 3)}° N · ${f(w.lon, i ? 6 : 3)}° O</span></span><span><button data-flug="${i}" title="Hinfliegen">↗</button></span></li>`;
   }).join('');
   // anfliegen, ohne dass das Menü den Punkt verdeckt: breit → rechts daneben, schmal → darunter
   // Während Hinfliegen und Heranzoomen nur das Luftbild; am Sammelpunkt bleiben Kalligraphie und Buchstaben aus (nur die Erde)
@@ -1508,7 +1510,13 @@ function geoZuBild(lat, lon) {
   let an = false;
   knopf.onclick = () => {
     an = !an; knopf.classList.toggle('on', an); info.classList.toggle('an', an); knopf.blur();
-    if (an) { ohneSchwaerze(); nurErdeEbenen(); gruppe.addTo(map); zeig(WP.map(w => [w.lat, w.lon]), 17); } else { gruppe.remove(); ankunft(); ebenenZurueck(); }
+    if (an) { ohneSchwaerze(); nurErdeEbenen(); gruppe.addTo(map); zeig([[WP[0].lat, WP[0].lon]], 17); } else { gruppe.remove(); ankunft(); ebenenZurueck(); }
+  };
+  // von außen (Start-Link): Sammelpunkt-Ebene einschalten und Punkt i anfliegen
+  window.sammelpunktAn = i => {
+    const w = WP[i]; if (!w) return;
+    if (!an) { an = true; knopf.classList.add('on'); info.classList.add('an'); gruppe.addTo(map); }
+    ohneSchwaerze(); nurErdeEbenen(); zeig([[w.lat, w.lon]], 17);
   };
   document.getElementById('wegListe').addEventListener('click', e => {
     const fl = e.target.closest('[data-flug]'); if (fl) { ohneSchwaerze(); nurErdeEbenen(); const w = WP[+fl.dataset.flug]; zeig([[w.lat, w.lon]], Math.max(map.getZoom(), 17)); }
@@ -1589,6 +1597,8 @@ const PORPH = { lat: 40.1583333, lon: 24.3272222, halb: 450, zoom: 12.5 };
     document.body.appendChild(f);
     return;
   }
+  // ?blick=sammelpunkt2: Anflug auf Sammelpunkt 2 (32° 05′ 24″ N 34° 49′ 42″ O), nur Erde, Menü offen mit der Sammelpunkt-Liste
+  if (blick === 'sammelpunkt2') { if (window.sammelpunktAn) sammelpunktAn(1); return; }
   if (blick !== 'porphyrios' && blick !== 'gaza') return;
   const nav = document.getElementById('nav');
   nav.classList.add('zu', 'gesperrt');
