@@ -531,7 +531,7 @@ function flugzeugZeichnen() {
   const r = 34 * DPR, hof = g.createRadialGradient(pm[0], pm[1], 0, pm[0], pm[1], r);
   hof.addColorStop(0, 'rgba(255,236,180,.55)'); hof.addColorStop(1, 'rgba(255,236,180,0)');
   if (!nah) { g.fillStyle = hof; g.beginPath(); g.arc(pm[0], pm[1], r, 0, 7); g.fill(); }
-  schild.style.display = nah || pm[1] / DPR - 52 < kopfUnten() ? 'none' : ''; schild.style.left = (pm[0] / DPR + schild._dx) + 'px'; schild.style.top = (pm[1] / DPR - 16 + schild._dy) + 'px';
+  schild.style.display = ANSICHT === 'see' || nah || pm[1] / DPR - 52 < kopfUnten() ? 'none' : ''; schild.style.left = (pm[0] / DPR + schild._dx) + 'px'; schild.style.top = (pm[1] / DPR - 16 + schild._dy) + 'px';
   const ak = AUFNAHMEN[Math.max(0, flug.letzte)], txt = 'etwa ' + (Math.round(hoehe / 10) * 10).toLocaleString('de-DE') + ' m über dem Meer';
   if (schild._txt !== txt + ak.id) { schild._txt = txt + ak.id; schild.querySelector('.inhalt').textContent = txt;
     schild.querySelector('.weiteres').innerHTML = `${ak.tafel}: ${ak.titel}<br>Blickrichtung ${ak.pose.kurs}°, ${ak.pose.neigung}° nach unten, Bildwinkel ${ak.pose.fov}° – geschätzt (Skizze)`; }
@@ -825,7 +825,8 @@ function stationSetzen(k) {
 }
 if (ANSICHT) {
   document.body.classList.add('eingebettet');
-  ANZEIGE.total = true; ANZEIGE.stufe = WEITE ? 1 : 0; ansichtKamera();
+  ANZEIGE.total = ANSICHT !== 'see'; ANZEIGE.stufe = WEITE ? 1 : 0; ansichtKamera();
+  if (ANSICHT === 'see') ANZEIGE.namen = false;   // Totale über dem See: keine Infokästen, nur die aktuelle Kamera
   kanal.onmessage = e => { const m = e.data;
     if ('stufe' in m) { ANZEIGE.stufe = WEITE ? Math.max(1, m.stufe) : m.stufe; stationSetzen(m.station); } };
   kanal.postMessage({ hallo: 1 });
